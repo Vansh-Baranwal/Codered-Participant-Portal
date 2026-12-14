@@ -31,10 +31,11 @@ interface DoorEntry {
 }
 
 interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
-  kind: 'chicken' | 'cow';
+  kind: 'gingerbread' | 'cow';
   area: { x: number; y: number; w: number; h: number };
   nextAction: number;
   nextEmote: number;
+  waddlePhase?: number;
 }
 
 export class VillageScene extends Phaser.Scene {
@@ -52,7 +53,8 @@ export class VillageScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private animals!: Phaser.Physics.Arcade.Group;
-  private chest!: Phaser.GameObjects.Sprite;
+  private chest!: Phaser.GameObjects.Image;
+  private chestExtra?: Phaser.GameObjects.Image;
   private doorDebug?: Phaser.GameObjects.Graphics;
 
   constructor(lang: Lang, onPortalEnter: (view: ViewState) => void) {
@@ -78,6 +80,13 @@ export class VillageScene extends Phaser.Scene {
       this.load.image(key, url);
     }
     this.load.atlas(manifest.atlas.key, manifest.atlas.image, manifest.atlas.data);
+
+    this.load.svg('xmas-tree', '/assets/christmas/ChristmaasTree.svg', { width: 84, height: 89 });
+    this.load.svg('xmas-gingerbread', '/assets/christmas/GingerBreadMan.svg', { width: 34, height: 44 });
+    this.load.svg('xmas-present-green', '/assets/christmas/GreenPresent.svg', { width: 38, height: 43 });
+    this.load.svg('xmas-present-red', '/assets/christmas/RedPresent.svg', { width: 38, height: 45 });
+    this.load.svg('xmas-flake-green', '/assets/christmas/GreenSnowFlake.svg', { width: 28, height: 29 });
+    this.load.svg('xmas-flake-red', '/assets/christmas/RedSnowFlake.svg', { width: 28, height: 29 });
   }
 
   create() {
@@ -200,13 +209,45 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private buildObjects() {
-    for (const obj of villageMap.objects) {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    villageMap.objects.forEach((obj, idx) => {
+      if (obj.f === 'tree' || obj.f === 'tree_fruit' || obj.f === 'tree_tall') {
+        const treeScale = obj.f === 'tree_tall' ? 1.12 : obj.f === 'tree_fruit' ? 1.04 : 0.96;
+        const tree = this.add
+          .image(obj.x, obj.y, 'xmas-tree')
+          .setOrigin(0.5, 1)
+          .setScale(treeScale)
+          .setDepth(obj.y);
+        if (!reduced) {
+          this.tweens.add({
+            targets: tree,
+            angle: { from: -1.6, to: 1.6 },
+            duration: 2400 + (idx % 5) * 260,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.inOut',
+            delay: (idx % 7) * 180,
+          });
+        }
+        return;
+      }
+
+      if (obj.f === 'milk' || obj.f === 'log') {
+        const key = obj.f === 'milk' ? 'xmas-present-green' : 'xmas-present-red';
+        this.add
+          .image(obj.x, obj.y, key)
+          .setOrigin(0.5, 1)
+          .setScale(0.9)
+          .setDepth(obj.y);
+        return;
+      }
+
       this.add
         .image(obj.x, obj.y, 'village', obj.f)
         .setOrigin(0.5, 1)
         .setScale(MAP_SCALE)
         .setDepth(obj.flat ? -5 : obj.y);
-    }
+    });
   }
 
   private buildBuildings() {
@@ -261,10 +302,15 @@ export class VillageScene extends Phaser.Scene {
   private buildChest() {
     const { x, y } = villageMap.chest;
     this.chest = this.add
-      .sprite(x, y, 'village', 'chest_0')
+      .image(x, y, 'xmas-present-red')
       .setOrigin(0.5, 1)
-      .setScale(MAP_SCALE)
+      .setScale(1.1)
       .setDepth(y);
+    this.chestExtra = this.add
+      .image(x + 26, y + 4, 'xmas-present-green')
+      .setOrigin(0.5, 1)
+      .setScale(0.8)
+      .setDepth(y + 4);
   }
 
   private buildGates() {
@@ -303,29 +349,32 @@ export class VillageScene extends Phaser.Scene {
   private spawnAnimals() {
     this.animals = this.physics.add.group();
     const spawnGroup = (
-      kind: 'chicken' | 'cow',
+      kind: 'gingerbread' | 'cow',
       area: { x: number; y: number; w: number; h: number },
       count: number,
     ) => {
       for (let i = 0; i < count; i++) {
         const ax = area.x + 20 + Math.random() * (area.w - 40);
         const ay = area.y + 20 + Math.random() * (area.h - 40);
-        const sprite = this.animals.create(ax, ay, kind) as AnimalSprite;
+        const textureKey = kind === 'gingerbread' ? 'xmas-gingerbread' : 'cow';
+        const sprite = this.animals.create(ax, ay, textureKey) as AnimalSprite;
         sprite.kind = kind;
         sprite.area = area;
         sprite.nextAction = 0;
         sprite.nextEmote = 0;
-        sprite.setScale(2.5);
-        if (kind === 'chicken') {
-          sprite.setBodySize(10, 6).setOffset(3, 9);
+        sprite.waddlePhase = Math.random() * Math.PI * 2;
+        if (kind === 'gingerbread') {
+          sprite.setScale(1.0);
+          sprite.setBodySize(22, 14).setOffset(6, 28);
         } else {
+          sprite.setScale(2.5);
           sprite.setBodySize(20, 8).setOffset(6, 20);
+          sprite.play('cow-idle');
         }
-        sprite.play(`${kind}-idle`);
       }
     };
 
-    spawnGroup('chicken', villageMap.chickens, 3);
+    spawnGroup('gingerbread', villageMap.chickens, 3);
     spawnGroup('cow', villageMap.cows, 2);
 
     this.physics.add.collider(this.animals, this.obstacles);
@@ -335,37 +384,63 @@ export class VillageScene extends Phaser.Scene {
 
   private buildAmbient() {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const colors = ['pink', 'yellow', 'blue'];
+    const flakeKeys = ['xmas-flake-red', 'xmas-flake-green'];
 
     Phaser.Utils.Array.Shuffle([...villageMap.flowers])
       .slice(0, 6)
       .forEach(([fx, fy], idx) => {
-        const color = colors[idx % colors.length];
-        const bfly = this.add
-          .image(fx, fy - 30, 'village', `bfly_${color}_0`)
-          .setScale(MAP_SCALE)
+        const key = flakeKeys[idx % flakeKeys.length];
+        const flake = this.add
+          .image(fx, fy - 30, key)
+          .setScale(0.75)
+          .setAlpha(0.92)
           .setDepth(60000);
-        let frame = 0;
-        this.time.addEvent({
-          delay: 140 + idx * 13,
-          loop: true,
-          callback: () => bfly.setFrame(`bfly_${color}_${(frame ^= 1)}`),
-        });
 
         const flutter = () => {
           const nx = fx + Phaser.Math.Between(-70, 70);
           const ny = fy - Phaser.Math.Between(18, 60);
           this.tweens.add({
-            targets: bfly,
+            targets: flake,
             x: nx,
             y: ny,
-            duration: Phaser.Math.Between(1400, 2600),
+            angle: flake.angle + Phaser.Math.Between(90, 180),
+            duration: Phaser.Math.Between(1800, 3000),
             ease: 'Sine.inOut',
             onComplete: flutter,
           });
         };
         if (!reduced) flutter();
       });
+
+    if (!reduced) {
+      for (let i = 0; i < 12; i++) {
+        const key = flakeKeys[i % flakeKeys.length];
+        const sx = Phaser.Math.Between(0, WORLD_W);
+        const sy = Phaser.Math.Between(-100, WORLD_H);
+        const snow = this.add
+          .image(sx, sy, key)
+          .setScale(Phaser.Math.FloatBetween(0.45, 0.85))
+          .setAlpha(Phaser.Math.FloatBetween(0.45, 0.8))
+          .setDepth(95000);
+
+        const fall = () => {
+          const dur = ((WORLD_H + 80 - snow.y) / WORLD_H) * Phaser.Math.Between(11000, 17000);
+          this.tweens.add({
+            targets: snow,
+            y: WORLD_H + 80,
+            x: snow.x + Phaser.Math.Between(-120, 120),
+            angle: snow.angle + Phaser.Math.Between(180, 360),
+            duration: Math.max(1500, dur),
+            ease: 'Linear',
+            onComplete: () => {
+              snow.setPosition(Phaser.Math.Between(0, WORLD_W), -40);
+              fall();
+            },
+          });
+        };
+        fall();
+      }
+    }
 
     if (!reduced) {
       const gfx = this.add.graphics();
@@ -464,28 +539,41 @@ export class VillageScene extends Phaser.Scene {
 
       if (a.x < area.x + 10 || a.x > area.x + area.w - 10 || a.y < area.y + 10 || a.y > area.y + area.h - 6) {
         const angle = Phaser.Math.Angle.Between(a.x, a.y, area.x + area.w / 2, area.y + area.h / 2);
-        const speed = a.kind === 'cow' ? 18 : 30;
+        const speed = a.kind === 'cow' ? 18 : 34;
         a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-        a.play(`${a.kind}-walk`, true);
+        if (a.kind === 'cow') a.play('cow-walk', true);
         a.nextAction = now + 600;
       } else if (now > a.nextAction) {
-        const shouldWalk = Math.random() > (a.kind === 'cow' ? 0.6 : 0.4);
+        const shouldWalk = Math.random() > (a.kind === 'cow' ? 0.6 : 0.35);
         a.nextAction =
           now + (a.kind === 'cow' ? 2500 + Math.random() * 3000 : 1000 + Math.random() * 2000);
         if (shouldWalk) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = a.kind === 'cow' ? 16 : 30;
+          const speed = a.kind === 'cow' ? 16 : 34;
           a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-          a.play(`${a.kind}-walk`, true);
+          if (a.kind === 'cow') a.play('cow-walk', true);
         } else {
           a.setVelocity(0, 0);
-          a.play(`${a.kind}-idle`, true);
+          if (a.kind === 'cow') a.play('cow-idle', true);
         }
       }
 
       if (Math.abs(body.velocity.x) > 1) {
         a.setFlipX(body.velocity.x < 0);
       }
+
+      if (a.kind === 'gingerbread') {
+        const moving = Math.hypot(body.velocity.x, body.velocity.y) > 4;
+        if (moving) {
+          const phase = (now * 0.012) + (a.waddlePhase ?? 0);
+          a.setAngle(Math.sin(phase) * 9);
+          a.setScale(1.0, 1.0 + Math.abs(Math.sin(phase)) * 0.08);
+        } else {
+          a.setAngle(0);
+          a.setScale(1.0, 1.0);
+        }
+      }
+
       a.setDepth(body.bottom);
 
       if (
@@ -508,11 +596,37 @@ export class VillageScene extends Phaser.Scene {
     const near = Phaser.Math.Distance.Between(this.player.x, body.bottom, this.chest.x, this.chest.y) < 80;
     if (near === this.chestOpen) return;
     this.chestOpen = near;
-    (near ? [1, 2, 3, 4] : [3, 2, 1, 0]).forEach((frame, i) => {
-      this.time.delayedCall(i * 70, () => this.chest.setFrame(`chest_${frame}`));
-    });
+    this.tweens.killTweensOf(this.chest);
+    if (this.chestExtra) this.tweens.killTweensOf(this.chestExtra);
+
     if (near) {
+      this.tweens.add({
+        targets: this.chest,
+        scaleX: 1.22,
+        scaleY: 1.28,
+        angle: { from: -5, to: 5 },
+        duration: 220,
+        yoyo: true,
+        repeat: 1,
+        ease: 'Back.out',
+        onComplete: () => {
+          this.chest.setAngle(0).setScale(1.1);
+        },
+      });
+      if (this.chestExtra) {
+        this.tweens.add({
+          targets: this.chestExtra,
+          scaleY: 0.96,
+          angle: 6,
+          duration: 240,
+          yoyo: true,
+          ease: 'Back.out',
+        });
+      }
       this.emote(this.chest.x, this.chest.y - 60, 'emoji_star');
+    } else {
+      this.chest.setAngle(0).setScale(1.1);
+      this.chestExtra?.setAngle(0).setScale(0.8);
     }
   }
 
