@@ -1,39 +1,11 @@
 import React from 'react';
-import { Briefcase, Volume2, VolumeX } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 import { useApp } from './AppContext';
 import { proPath, translations, villagePath } from '../data/i18n';
-import { toggleMusic, useMusicEnabled } from '../audio/soundManager';
 
 const BTN_SHADOW = 'absolute inset-0 rounded-xl bg-[#b86f50] translate-y-1';
 const BTN_FACE =
   'relative flex items-center gap-2 rounded-xl border-2 border-[#b86f50] bg-[#e4a672] text-[#4a2f22] font-heading font-bold leading-none shadow-lg transition-transform group-hover:brightness-105 group-active:translate-y-1';
-
-const SoundToggleButton: React.FC = () => {
-  const { lang } = useApp();
-  const t = translations[lang];
-  const enabled = useMusicEnabled();
-  const label = enabled ? t.musicOn : t.musicOff;
-
-  return (
-    <button
-      type="button"
-      onClick={() => toggleMusic(!enabled)}
-      className="group relative"
-      aria-label={label}
-      aria-pressed={enabled}
-      title={label}
-    >
-      <span className={BTN_SHADOW} />
-      <span className={`${BTN_FACE} p-2 md:p-2.5`}>
-        {enabled ? (
-          <Volume2 size={17} strokeWidth={2.5} aria-hidden="true" />
-        ) : (
-          <VolumeX size={17} strokeWidth={2.5} aria-hidden="true" className="opacity-70" />
-        )}
-      </span>
-    </button>
-  );
-};
 
 export const HudControls: React.FC<{ onOpenPro: () => void }> = ({ onOpenPro }) => {
   const { lang, setLang } = useApp();
@@ -49,8 +21,6 @@ export const HudControls: React.FC<{ onOpenPro: () => void }> = ({ onOpenPro }) 
 
   return (
     <div className="fixed right-3 top-3 z-[10000] flex select-none items-center gap-2 md:right-5 md:top-5">
-      <SoundToggleButton />
-
       <a
         href={villagePath(nextLang)}
         lang={nextLang}

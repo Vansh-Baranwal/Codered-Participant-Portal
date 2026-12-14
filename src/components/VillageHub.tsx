@@ -5,7 +5,14 @@ import { VillageScene } from '../game/VillageScene';
 import { useApp } from './AppContext';
 import { translations } from '../data/i18n';
 import { TouchJoystick } from './TouchJoystick';
-import { isProOverlayOpen, PRO_OVERLAY_CHANGE } from '../audio/soundManager';
+
+export const PRO_OVERLAY_CHANGE = 'pro-overlay-change';
+export const PRO_OVERLAY_REQUEST = 'pro-overlay-request';
+
+const isProOverlayOpen = () =>
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/professional' ||
+    window.location.pathname.startsWith('/professional/'));
 
 const isCoarse =
   typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;

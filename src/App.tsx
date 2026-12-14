@@ -2,11 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AppProvider, useApp } from './components/AppContext';
 import { proPath, ViewState, villagePath } from './data/i18n';
-import {
-  initVillageAudio,
-  PRO_OVERLAY_REQUEST,
-  setProOverlayOpen,
-} from './audio/soundManager';
+import { PRO_OVERLAY_CHANGE, PRO_OVERLAY_REQUEST } from './components/VillageHub';
 import { VillageHub } from './components/VillageHub';
 import { ProjectsInterior } from './components/ProjectsInterior';
 import { SocialInterior } from './components/SocialInterior';
@@ -45,17 +41,13 @@ const AppShell: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    setProOverlayOpen(proOpen);
+    window.dispatchEvent(new CustomEvent(PRO_OVERLAY_CHANGE, { detail: proOpen }));
   }, [proOpen]);
 
   useEffect(() => {
     window.addEventListener(PRO_OVERLAY_REQUEST, openPro);
     return () => window.removeEventListener(PRO_OVERLAY_REQUEST, openPro);
   }, [openPro]);
-
-  useEffect(() => {
-    if (currentView === ViewState.HUB) initVillageAudio();
-  }, [currentView]);
 
   const showHud = !proOpen && currentView === ViewState.HUB;
 

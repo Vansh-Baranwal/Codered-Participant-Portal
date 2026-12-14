@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { villageMap } from '../data/villageMap';
 import { getAssetManifest, type Lang, ViewState } from '../data/i18n';
-import { playAnimalSound } from '../audio/soundManager';
 
 const DOOR_TOP_OFFSETS: Record<string, number> = {
   projeler: 76,
@@ -41,7 +40,6 @@ interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
 export class VillageScene extends Phaser.Scene {
   private lang: Lang;
   private onPortalEnter: (view: ViewState) => void;
-  private nextAnimalSound = 0;
   private gates: GateEntry[] = [];
   private doors: DoorEntry[] = [];
   private chestOpen = false;
@@ -500,10 +498,6 @@ export class VillageScene extends Phaser.Scene {
           a.y - (a.kind === 'cow' ? 50 : 30),
           a.kind === 'cow' ? 'emoji_heart' : 'emoji_note',
         );
-        if (now > this.nextAnimalSound) {
-          this.nextAnimalSound = now + 2500;
-          playAnimalSound(a.kind, a.kind === 'cow' ? 0.5 : 0.7);
-        }
       }
       return true;
     });
