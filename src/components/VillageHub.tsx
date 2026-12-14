@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { VillageScene } from '../game/VillageScene';
 import { useApp } from './AppContext';
 import { translations } from '../data/i18n';
-import { WelcomeModal } from './WelcomeModal';
 import { TouchJoystick } from './TouchJoystick';
 import { isProOverlayOpen, PRO_OVERLAY_CHANGE } from '../audio/soundManager';
 
-let welcomeDismissed = false;
 const isCoarse =
   typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
@@ -18,7 +16,6 @@ export const VillageHub: React.FC = () => {
   const { lang, setCurrentView } = useApp();
   const t = translations[lang];
   const [ready, setReady] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(!welcomeDismissed);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -57,9 +54,6 @@ export const VillageHub: React.FC = () => {
     if (new URLSearchParams(window.location.search).has('debug')) {
       (window as unknown as { __village: Phaser.Game }).__village = game;
     }
-    if (showWelcome) {
-      game.input.enabled = false;
-    }
 
     const fadeTimer = window.setTimeout(() => setReady(true), 300);
 
@@ -90,21 +84,10 @@ export const VillageHub: React.FC = () => {
     return () => window.removeEventListener(PRO_OVERLAY_CHANGE, onOverlay);
   }, []);
 
-  useEffect(() => {
-    if (!showWelcome && gameRef.current) {
-      gameRef.current.input.enabled = true;
-    }
-  }, [showWelcome]);
-
   const handleJoystick = (x: number, y: number) => {
-    if (!gameRef.current || showWelcome) return;
+    if (!gameRef.current) return;
     const scene = gameRef.current.scene.getScene('HubScene') as VillageScene | undefined;
     scene?.updateJoystick(x, y);
-  };
-
-  const closeWelcome = () => {
-    welcomeDismissed = true;
-    setShowWelcome(false);
   };
 
   return (
@@ -114,23 +97,15 @@ export const VillageHub: React.FC = () => {
         animate={{ opacity: ready ? 1 : 0 }}
         transition={{ duration: 0.5 }}
         ref={containerRef}
-        className={`h-full w-full transition-[filter,transform] duration-500 ${
-          showWelcome ? 'scale-[1.03] blur-[3px]' : ''
-        }`}
+        className="h-full w-full"
       />
 
-      <AnimatePresence>{showWelcome && <WelcomeModal onClose={closeWelcome} />}</AnimatePresence>
-
-      {isCoarse && (
-        <div className={showWelcome ? 'pointer-events-none' : ''}>
-          <TouchJoystick onMove={handleJoystick} />
-        </div>
-      )}
+      {isCoarse && <TouchJoystick onMove={handleJoystick} />}
 
       <div
         className={`pointer-events-none absolute bottom-12 left-12 z-10 hidden ${
           isCoarse ? '' : 'md:block'
-        } transition-opacity duration-500 ${showWelcome ? 'opacity-0' : 'opacity-100'}`}
+        }`}
       >
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-md">

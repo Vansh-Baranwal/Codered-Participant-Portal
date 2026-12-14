@@ -7,7 +7,6 @@ import {
   PRO_OVERLAY_REQUEST,
   setProOverlayOpen,
 } from './audio/soundManager';
-import { LoadingScreen } from './components/LoadingScreen';
 import { VillageHub } from './components/VillageHub';
 import { ProjectsInterior } from './components/ProjectsInterior';
 import { SocialInterior } from './components/SocialInterior';
@@ -58,12 +57,10 @@ const AppShell: React.FC = () => {
     if (currentView === ViewState.HUB) initVillageAudio();
   }, [currentView]);
 
-  const showHud = !proOpen && (currentView === ViewState.LOADING || currentView === ViewState.HUB);
+  const showHud = !proOpen && currentView === ViewState.HUB;
 
   const renderView = () => {
     switch (currentView) {
-      case ViewState.LOADING:
-        return <LoadingScreen />;
       case ViewState.HUB:
         return <VillageHub />;
       case ViewState.PORTFOLIO:
