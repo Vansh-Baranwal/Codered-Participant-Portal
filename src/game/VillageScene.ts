@@ -1,0 +1,604 @@
+import Phaser from 'phaser';
+import { villageMap } from '../data/villageMap';
+import { getAssetManifest, type Lang, ViewState } from '../data/i18n';
+import { playAnimalSound } from '../audio/soundManager';
+
+const DOOR_TOP_OFFSETS: Record<string, number> = {
+  projeler: 76,
+  sosyal: 89,
+  galeri: 78,
+};
+
+const BUILDING_SCALE = 2;
+const MAP_SCALE = villageMap.scale;
+const WORLD_W = villageMap.width * villageMap.tile;
+const WORLD_H = villageMap.height * villageMap.tile;
+const HINT_RADIUS = 90;
+
+interface GateEntry {
+  sprite: Phaser.GameObjects.Image;
+  cx: number;
+  cy: number;
+  open: boolean;
+}
+
+interface DoorEntry {
+  target: ViewState;
+  x: number;
+  y: number;
+  zone: Phaser.Geom.Rectangle;
+  hint: Phaser.GameObjects.Image;
+  hintShown: boolean;
+}
+
+interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
+  kind: 'chicken' | 'cow';
+  area: { x: number; y: number; w: number; h: number };
+  nextAction: number;
+  nextEmote: number;
+}
+
+export class VillageScene extends Phaser.Scene {
+  private lang: Lang;
+  private onPortalEnter: (view: ViewState) => void;
+  private nextAnimalSound = 0;
+  private gates: GateEntry[] = [];
+  private doors: DoorEntry[] = [];
+  private chestOpen = false;
+  private entering = false;
+  private debugOn = false;
+  private joystickValues = { x: 0, y: 0 };
+
+  private obstacles!: Phaser.Physics.Arcade.StaticGroup;
+  private player!: Phaser.Physics.Arcade.Sprite;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasd!: Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
+  private animals!: Phaser.Physics.Arcade.Group;
+  private chest!: Phaser.GameObjects.Sprite;
+  private doorDebug?: Phaser.GameObjects.Graphics;
+
+  constructor(lang: Lang, onPortalEnter: (view: ViewState) => void) {
+    super('HubScene');
+    this.lang = lang;
+    this.onPortalEnter = onPortalEnter;
+  }
+
+  updateJoystick(x: number, y: number) {
+    this.joystickValues = { x, y };
+  }
+
+  preload() {
+    this.load.setBaseURL('');
+    const manifest = getAssetManifest(this.lang);
+    for (const [key, sheet] of Object.entries(manifest.spritesheets)) {
+      this.load.spritesheet(key, sheet.url, {
+        frameWidth: sheet.frameWidth,
+        frameHeight: sheet.frameHeight,
+      });
+    }
+    for (const [key, url] of Object.entries(manifest.images)) {
+      this.load.image(key, url);
+    }
+    this.load.atlas(manifest.atlas.key, manifest.atlas.image, manifest.atlas.data);
+  }
+
+  create() {
+    this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H);
+    this.cameras.main.setBackgroundColor('#9bd4c3');
+    this.obstacles = this.physics.add.staticGroup();
+
+    this.createAnimations();
+    this.buildGround();
+    this.buildObjects();
+    this.buildBuildings();
+    this.buildColliders();
+    this.buildChest();
+    this.buildGates();
+
+    const lastView = sessionStorage.getItem('lastView');
+    let spawn = villageMap.spawn;
+    const fromBuilding = villageMap.buildings.find((b) => b.target === lastView);
+    if (fromBuilding) {
+      spawn = { x: fromBuilding.doorX, y: fromBuilding.doorY + 70 };
+    }
+    sessionStorage.removeItem('lastView');
+
+    this.player = this.physics.add.sprite(spawn.x, spawn.y, 'player');
+    this.player.setScale(2.5);
+    this.player.setCollideWorldBounds(true);
+    this.player.setBodySize(12, 8);
+    this.player.setOffset(18, 26);
+    this.physics.add.collider(this.player, this.obstacles);
+
+    if (fromBuilding) {
+      this.player.play('idle-up');
+    }
+
+    if (this.input.keyboard) {
+      this.cursors = this.input.keyboard.createCursorKeys();
+      this.wasd = this.input.keyboard.addKeys('W,A,S,D') as Record<
+        'W' | 'A' | 'S' | 'D',
+        Phaser.Input.Keyboard.Key
+      >;
+      this.input.keyboard.on('keydown-F2', () => this.setDebug(!this.debugOn));
+    }
+
+    this.spawnAnimals();
+    this.buildAmbient();
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, WORLD_W, WORLD_H);
+    cam.startFollow(this.player, true, 0.12, 0.12);
+    this.applyZoom();
+    this.scale.on('resize', this.applyZoom, this);
+
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      this.setDebug(true);
+    }
+  }
+
+  private setDebug(enabled: boolean) {
+    this.debugOn = enabled;
+    const world = this.physics.world;
+    if (enabled && !world.debugGraphic) {
+      world.createDebugGraphic();
+    }
+    world.drawDebug = enabled;
+    world.debugGraphic?.setVisible(enabled).setDepth(200000).clear();
+    if (!this.doorDebug) {
+      this.doorDebug = this.add.graphics().setDepth(200001);
+      this.doorDebug.lineStyle(2, 0x00ff00, 1);
+      for (const d of this.doors) {
+        this.doorDebug.strokeRectShape(d.zone);
+      }
+    }
+    this.doorDebug.setVisible(enabled);
+  }
+
+  private applyZoom() {
+    const w = this.scale.width;
+    this.cameras.main.setZoom(w < 500 ? 1.2 : w < 900 ? 1.5 : 2);
+  }
+
+  private buildGround() {
+    const waterBg = this.add
+      .tileSprite(0, 0, WORLD_W / MAP_SCALE, WORLD_H / MAP_SCALE, 'water', 0)
+      .setOrigin(0)
+      .setScale(MAP_SCALE)
+      .setDepth(-20);
+
+    let frame = 0;
+    this.time.addEvent({
+      delay: 280,
+      loop: true,
+      callback: () => waterBg.setFrame((frame = (frame + 1) % 4)),
+    });
+
+    const map = this.make.tilemap({
+      tileWidth: 16,
+      tileHeight: 16,
+      width: villageMap.width,
+      height: villageMap.height,
+    });
+
+    const layers: Array<[string, string, number[], number]> = [
+      ['grass', 'tiles-grass', villageMap.grass, -12],
+      ['dirt', 'tiles-dirt', villageMap.dirt, -11],
+      ['hills', 'tiles-hills', villageMap.hills, -10],
+    ];
+
+    for (const [name, tilesetKey, data, depth] of layers) {
+      const tileset = map.addTilesetImage(name, tilesetKey, 16, 16, 0, 0);
+      if (!tileset) continue;
+      const layer = map.createBlankLayer(name, tileset);
+      if (!layer) continue;
+      layer.setScale(MAP_SCALE).setDepth(depth);
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] >= 0) {
+          layer.putTileAt(data[i], i % villageMap.width, Math.floor(i / villageMap.width));
+        }
+      }
+    }
+  }
+
+  private buildObjects() {
+    for (const obj of villageMap.objects) {
+      this.add
+        .image(obj.x, obj.y, 'village', obj.f)
+        .setOrigin(0.5, 1)
+        .setScale(MAP_SCALE)
+        .setDepth(obj.flat ? -5 : obj.y);
+    }
+  }
+
+  private buildBuildings() {
+    for (const b of villageMap.buildings) {
+      const sprite = this.add.image(b.doorX, b.doorY, b.key).setScale(BUILDING_SCALE);
+      sprite.setOrigin(0.5, DOOR_TOP_OFFSETS[b.key] / sprite.height);
+      sprite.setDepth(b.doorY);
+
+      const blockW = sprite.displayWidth * 0.9;
+      const blockH = sprite.displayHeight * 0.4;
+      this.addBlock(b.doorX - blockW / 2, b.doorY - 2 - blockH, blockW, blockH);
+
+      const zone = new Phaser.Geom.Rectangle(b.doorX - 20, b.doorY - 4, 40, 22);
+      const hint = this.add
+        .image(b.doorX, b.doorY - DOOR_TOP_OFFSETS[b.key] * BUILDING_SCALE - 14, 'village', 'emoji_excl')
+        .setScale(1.5)
+        .setDepth(100000)
+        .setAlpha(0);
+
+      this.tweens.add({
+        targets: hint,
+        y: hint.y - 6,
+        duration: 520,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.inOut',
+      });
+
+      this.doors.push({
+        target: b.target as ViewState,
+        x: b.doorX,
+        y: b.doorY,
+        zone,
+        hint,
+        hintShown: false,
+      });
+    }
+  }
+
+  private buildColliders() {
+    for (const [x, y, w, h] of villageMap.blocked) {
+      this.addBlock(x, y, w, h);
+    }
+  }
+
+  private addBlock(x: number, y: number, w: number, h: number) {
+    const rect = this.add.rectangle(x + w / 2, y + h / 2, w, h, 0xff0000, 0);
+    this.physics.add.existing(rect, true);
+    this.obstacles.add(rect);
+  }
+
+  private buildChest() {
+    const { x, y } = villageMap.chest;
+    this.chest = this.add
+      .sprite(x, y, 'village', 'chest_0')
+      .setOrigin(0.5, 1)
+      .setScale(MAP_SCALE)
+      .setDepth(y);
+  }
+
+  private buildGates() {
+    for (const g of villageMap.gates) {
+      const sprite = this.add
+        .image(g.x, g.y, 'village', 'gate')
+        .setOrigin(0, 1)
+        .setScale(MAP_SCALE)
+        .setDepth(g.y);
+      this.gates.push({
+        sprite,
+        cx: g.x + sprite.displayWidth / 2,
+        cy: g.y - villageMap.tile * 0.4,
+        open: false,
+      });
+    }
+  }
+
+  private updateGates() {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    for (const g of this.gates) {
+      const near = Phaser.Math.Distance.Between(this.player.x, body.bottom, g.cx, g.cy) < 95;
+      if (near !== g.open) {
+        g.open = near;
+        this.tweens.killTweensOf(g.sprite);
+        this.tweens.add({
+          targets: g.sprite,
+          scaleX: near ? MAP_SCALE * 0.2 : MAP_SCALE,
+          duration: near ? 220 : 320,
+          ease: near ? 'Sine.out' : 'Back.out',
+        });
+      }
+    }
+  }
+
+  private spawnAnimals() {
+    this.animals = this.physics.add.group();
+    const spawnGroup = (
+      kind: 'chicken' | 'cow',
+      area: { x: number; y: number; w: number; h: number },
+      count: number,
+    ) => {
+      for (let i = 0; i < count; i++) {
+        const ax = area.x + 20 + Math.random() * (area.w - 40);
+        const ay = area.y + 20 + Math.random() * (area.h - 40);
+        const sprite = this.animals.create(ax, ay, kind) as AnimalSprite;
+        sprite.kind = kind;
+        sprite.area = area;
+        sprite.nextAction = 0;
+        sprite.nextEmote = 0;
+        sprite.setScale(2.5);
+        if (kind === 'chicken') {
+          sprite.setBodySize(10, 6).setOffset(3, 9);
+        } else {
+          sprite.setBodySize(20, 8).setOffset(6, 20);
+        }
+        sprite.play(`${kind}-idle`);
+      }
+    };
+
+    spawnGroup('chicken', villageMap.chickens, 3);
+    spawnGroup('cow', villageMap.cows, 2);
+
+    this.physics.add.collider(this.animals, this.obstacles);
+    this.physics.add.collider(this.animals, this.player);
+    this.physics.add.collider(this.animals, this.animals);
+  }
+
+  private buildAmbient() {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const colors = ['pink', 'yellow', 'blue'];
+
+    Phaser.Utils.Array.Shuffle([...villageMap.flowers])
+      .slice(0, 6)
+      .forEach(([fx, fy], idx) => {
+        const color = colors[idx % colors.length];
+        const bfly = this.add
+          .image(fx, fy - 30, 'village', `bfly_${color}_0`)
+          .setScale(MAP_SCALE)
+          .setDepth(60000);
+        let frame = 0;
+        this.time.addEvent({
+          delay: 140 + idx * 13,
+          loop: true,
+          callback: () => bfly.setFrame(`bfly_${color}_${(frame ^= 1)}`),
+        });
+
+        const flutter = () => {
+          const nx = fx + Phaser.Math.Between(-70, 70);
+          const ny = fy - Phaser.Math.Between(18, 60);
+          this.tweens.add({
+            targets: bfly,
+            x: nx,
+            y: ny,
+            duration: Phaser.Math.Between(1400, 2600),
+            ease: 'Sine.inOut',
+            onComplete: flutter,
+          });
+        };
+        if (!reduced) flutter();
+      });
+
+    if (!reduced) {
+      const gfx = this.add.graphics();
+      gfx.fillStyle(0x263b70, 1);
+      gfx.fillEllipse(120, 60, 220, 90);
+      gfx.fillEllipse(210, 70, 160, 80);
+      gfx.fillEllipse(60, 80, 130, 60);
+      gfx.generateTexture('cloud-shadow', 300, 140);
+      gfx.destroy();
+
+      for (let i = 0; i < 4; i++) {
+        const cloud = this.add
+          .image(Phaser.Math.Between(-300, WORLD_W), Phaser.Math.Between(0, WORLD_H), 'cloud-shadow')
+          .setAlpha(0.045)
+          .setScale(Phaser.Math.FloatBetween(1.2, 2))
+          .setDepth(90000);
+
+        const drift = () => {
+          const dur = (WORLD_W + 600 - cloud.x) / 0.018;
+          this.tweens.add({
+            targets: cloud,
+            x: WORLD_W + 300,
+            duration: dur,
+            onComplete: () => {
+              cloud.setPosition(-400, Phaser.Math.Between(0, WORLD_H));
+              drift();
+            },
+          });
+        };
+        drift();
+      }
+    }
+
+    const waterTiles = villageMap.water;
+    this.time.addEvent({
+      delay: 220,
+      loop: true,
+      callback: () => {
+        const [tx, ty] = waterTiles[Math.floor(Math.random() * waterTiles.length)];
+        const sx = tx * villageMap.tile + Phaser.Math.Between(6, villageMap.tile - 10);
+        const sy = ty * villageMap.tile + Phaser.Math.Between(6, villageMap.tile - 8);
+        const sparkle = this.add
+          .rectangle(sx, sy, MAP_SCALE * 2, MAP_SCALE, 0xf3f5f7, 1)
+          .setDepth(-15)
+          .setAlpha(0);
+        this.tweens.add({
+          targets: sparkle,
+          alpha: 0.9,
+          duration: 350,
+          yoyo: true,
+          hold: 200,
+          onComplete: () => sparkle.destroy(),
+        });
+      },
+    });
+  }
+
+  private createAnimations() {
+    const anims = this.anims;
+    const frames = (key: string, start: number, end: number) =>
+      anims.generateFrameNumbers(key, { start, end });
+
+    anims.create({ key: 'idle-down', frames: frames('player', 0, 1), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-up', frames: frames('player', 4, 5), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-left', frames: frames('player', 8, 9), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-right', frames: frames('player', 12, 13), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'walk-down', frames: frames('player', 2, 3), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-up', frames: frames('player', 6, 7), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-left', frames: frames('player', 10, 11), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-right', frames: frames('player', 14, 15), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'chicken-idle', frames: frames('chicken', 0, 1), frameRate: 3, repeat: -1 });
+    anims.create({ key: 'chicken-walk', frames: frames('chicken', 4, 7), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'cow-idle', frames: frames('cow', 0, 2), frameRate: 2, repeat: -1 });
+    anims.create({ key: 'cow-walk', frames: frames('cow', 3, 4), frameRate: 4, repeat: -1 });
+  }
+
+  private emote(x: number, y: number, frame: string) {
+    const img = this.add.image(x, y, 'village', frame).setScale(1.2).setDepth(100000).setAlpha(0);
+    this.tweens.add({ targets: img, alpha: 1, y: y - 10, duration: 250, ease: 'Sine.out' });
+    this.tweens.add({
+      targets: img,
+      alpha: 0,
+      y: y - 30,
+      delay: 1100,
+      duration: 400,
+      onComplete: () => img.destroy(),
+    });
+  }
+
+  private updateAnimals(now: number) {
+    this.animals.children.iterate((obj) => {
+      const a = obj as AnimalSprite;
+      if (!a?.body) return true;
+      const body = a.body as Phaser.Physics.Arcade.Body;
+      const area = a.area;
+
+      if (a.x < area.x + 10 || a.x > area.x + area.w - 10 || a.y < area.y + 10 || a.y > area.y + area.h - 6) {
+        const angle = Phaser.Math.Angle.Between(a.x, a.y, area.x + area.w / 2, area.y + area.h / 2);
+        const speed = a.kind === 'cow' ? 18 : 30;
+        a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        a.play(`${a.kind}-walk`, true);
+        a.nextAction = now + 600;
+      } else if (now > a.nextAction) {
+        const shouldWalk = Math.random() > (a.kind === 'cow' ? 0.6 : 0.4);
+        a.nextAction =
+          now + (a.kind === 'cow' ? 2500 + Math.random() * 3000 : 1000 + Math.random() * 2000);
+        if (shouldWalk) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = a.kind === 'cow' ? 16 : 30;
+          a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+          a.play(`${a.kind}-walk`, true);
+        } else {
+          a.setVelocity(0, 0);
+          a.play(`${a.kind}-idle`, true);
+        }
+      }
+
+      if (Math.abs(body.velocity.x) > 1) {
+        a.setFlipX(body.velocity.x < 0);
+      }
+      a.setDepth(body.bottom);
+
+      if (
+        now > a.nextEmote &&
+        Phaser.Math.Distance.Between(a.x, a.y, this.player.x, this.player.y) < 100
+      ) {
+        a.nextEmote = now + 5000;
+        this.emote(
+          a.x,
+          a.y - (a.kind === 'cow' ? 50 : 30),
+          a.kind === 'cow' ? 'emoji_heart' : 'emoji_note',
+        );
+        if (now > this.nextAnimalSound) {
+          this.nextAnimalSound = now + 2500;
+          playAnimalSound(a.kind, a.kind === 'cow' ? 0.5 : 0.7);
+        }
+      }
+      return true;
+    });
+  }
+
+  private updateChest() {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const near = Phaser.Math.Distance.Between(this.player.x, body.bottom, this.chest.x, this.chest.y) < 80;
+    if (near === this.chestOpen) return;
+    this.chestOpen = near;
+    (near ? [1, 2, 3, 4] : [3, 2, 1, 0]).forEach((frame, i) => {
+      this.time.delayedCall(i * 70, () => this.chest.setFrame(`chest_${frame}`));
+    });
+    if (near) {
+      this.emote(this.chest.x, this.chest.y - 60, 'emoji_star');
+    }
+  }
+
+  private updateDoors(walkingUp: boolean) {
+    const px = this.player.x;
+    const py = (this.player.body as Phaser.Physics.Arcade.Body).bottom;
+    for (const d of this.doors) {
+      const near = Phaser.Math.Distance.Between(px, py, d.x, d.y) < HINT_RADIUS;
+      if (near !== d.hintShown) {
+        d.hintShown = near;
+        this.tweens.add({ targets: d.hint, alpha: near ? 1 : 0, duration: 180 });
+      }
+      if (!this.entering && walkingUp && d.zone.contains(px, py)) {
+        this.entering = true;
+        sessionStorage.setItem('lastView', d.target);
+        this.player.setVelocity(0, 0);
+        this.tweens.add({
+          targets: this.player,
+          alpha: 0,
+          y: this.player.y - 16,
+          duration: 380,
+          ease: 'Sine.in',
+          onComplete: () => this.onPortalEnter(d.target),
+        });
+      }
+    }
+  }
+
+  update() {
+    const now = this.time.now;
+    this.updateAnimals(now);
+    if (!this.player?.active || this.entering) return;
+
+    const speed = 200;
+    let vx = 0;
+    let vy = 0;
+
+    if (this.cursors?.left.isDown || this.wasd?.A.isDown) vx = -speed;
+    else if (this.cursors?.right.isDown || this.wasd?.D.isDown) vx = speed;
+
+    if (this.cursors?.up.isDown || this.wasd?.W.isDown) vy = -speed;
+    else if (this.cursors?.down.isDown || this.wasd?.S.isDown) vy = speed;
+
+    if (Math.abs(this.joystickValues.x) > 0.1 || Math.abs(this.joystickValues.y) > 0.1) {
+      vx = this.joystickValues.x * speed;
+      vy = this.joystickValues.y * speed;
+    } else if (vx !== 0 && vy !== 0) {
+      vx *= 0.7071;
+      vy *= 0.7071;
+    }
+
+    const bridge = villageMap.bridge;
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (
+      Math.abs(vx) > Math.abs(vy) * 1.5 &&
+      this.player.x > bridge.x0 - 60 &&
+      this.player.x < bridge.x1 + 60
+    ) {
+      const diff = (bridge.laneTop + bridge.laneBottom) / 2 - (body.bottom - 4);
+      if (Math.abs(diff) > 2 && Math.abs(diff) < 70) {
+        vy += Phaser.Math.Clamp(diff * 6, -speed, speed);
+      }
+    }
+
+    this.player.setVelocity(vx, vy);
+
+    const ax = Math.abs(vx);
+    const ay = Math.abs(vy);
+    if (ax < 10 && ay < 10) {
+      const curr = this.player.anims.currentAnim?.key ?? 'idle-down';
+      this.player.play(curr.replace('walk', 'idle'), true);
+    } else if (ay > ax * 1.6) {
+      this.player.play(vy < 0 ? 'walk-up' : 'walk-down', true);
+    } else {
+      this.player.play(vx < 0 ? 'walk-left' : 'walk-right', true);
+    }
+
+    this.player.setDepth(body.bottom);
+    this.updateChest();
+    this.updateGates();
+    this.updateDoors(vy < -40 && ay >= ax * 0.5);
+  }
+}
