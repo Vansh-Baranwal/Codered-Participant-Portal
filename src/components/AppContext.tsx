@@ -17,9 +17,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Lang>(() =>
-    typeof window !== 'undefined' ? detectLangFromPath(window.location.pathname) : 'tr',
-  );
+  const [lang, setLangState] = useState<Lang>('en');
   const [currentView, setCurrentView] = useState<ViewState>(ViewState.HUB);
   const [isDarkMode, setIsDarkMode] = useState(true);
 

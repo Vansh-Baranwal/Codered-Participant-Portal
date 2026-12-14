@@ -8,11 +8,9 @@ export enum ViewState {
   GALLERY = 'GALLERY',
 }
 
-export const detectLangFromPath = (pathname: string): Lang =>
-  /^\/en(\/|$)/.test(pathname) || /^\/professional\/en(\/|$)/.test(pathname) ? 'en' : 'tr';
+export const detectLangFromPath = (_pathname: string): Lang => 'en';
 
-export const currentLang: Lang =
-  typeof window !== 'undefined' ? detectLangFromPath(window.location.pathname) : 'tr';
+export const currentLang: Lang = 'en';
 
 const BIRTH = { year: 2002, month: 11, day: 2 };
 
@@ -27,8 +25,8 @@ export const isLegacyLoader =
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).get('yukleme') === 'eski';
 
-export const villagePath = (lang: Lang) => (lang === 'en' ? '/en' : '/');
-export const proPath = (lang: Lang) => (lang === 'en' ? '/professional/en' : '/professional');
+export const villagePath = (_lang?: Lang) => '/';
+export const proPath = (_lang?: Lang) => '/professional';
 
 export const translations = {
   tr: {

@@ -1,49 +1,18 @@
 import React from 'react';
 import { Briefcase } from 'lucide-react';
 import { useApp } from './AppContext';
-import { proPath, translations, villagePath } from '../data/i18n';
+import { proPath, translations } from '../data/i18n';
 
 const BTN_SHADOW = 'absolute inset-0 rounded-xl bg-[#b86f50] translate-y-1';
 const BTN_FACE =
   'relative flex items-center gap-2 rounded-xl border-2 border-[#b86f50] bg-[#e4a672] text-[#4a2f22] font-heading font-bold leading-none shadow-lg transition-transform group-hover:brightness-105 group-active:translate-y-1';
 
 export const HudControls: React.FC<{ onOpenPro: () => void }> = ({ onOpenPro }) => {
-  const { lang, setLang } = useApp();
+  const { lang } = useApp();
   const t = translations[lang];
-  const nextLang = lang === 'en' ? 'tr' : 'en';
-
-  const handleLangClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    window.history.pushState(null, '', villagePath(nextLang));
-    setLang(nextLang);
-  };
 
   return (
     <div className="fixed right-3 top-3 z-[10000] flex select-none items-center gap-2 md:right-5 md:top-5">
-      <a
-        href={villagePath(nextLang)}
-        lang={nextLang}
-        onClick={handleLangClick}
-        className="group relative"
-        aria-label={t.langSwitchAria}
-      >
-        <span className={BTN_SHADOW} />
-        <span className={`${BTN_FACE} gap-0.5 p-1 text-xs md:text-[13px]`}>
-          {(['tr', 'en'] as const).map((code) => (
-            <span
-              key={code}
-              aria-hidden="true"
-              className={`rounded-md px-1.5 py-1 md:py-1.5 ${
-                code === lang ? 'bg-[#4a2f22] text-[#f3e5c2]' : 'text-[#4a2f22]/70'
-              }`}
-            >
-              {code.toUpperCase()}
-            </span>
-          ))}
-        </span>
-      </a>
-
       <a
         href={proPath(lang)}
         onClick={(e) => {

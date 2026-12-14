@@ -31,7 +31,7 @@ export const ProfessionalOverlay: React.FC<{ onClose: () => void }> = ({ onClose
       className="pro-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Profesyonel portfolyo"
+      aria-label="Professional portfolio"
       tabIndex={-1}
     >
       <ProfessionalPage mode="overlay" path={window.location.pathname} onBackToVillage={onClose} />

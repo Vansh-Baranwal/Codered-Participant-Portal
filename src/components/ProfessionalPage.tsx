@@ -40,9 +40,8 @@ const THEME_KEY = 'pro-theme';
 const parseProPath = (pathname: string): { lang: Lang; slug: string | null } => {
   const clean = pathname.replace(/\/+$/, '');
   const m = clean.match(/^\/professional(\/en)?(?:\/projects\/([a-z0-9-]+))?$/);
-  const lang: Lang = /^\/professional\/en(\/|$)/.test(clean) ? 'en' : 'tr';
   const slug = m?.[2] && FEATURED_PROJECTS.some((p) => p.slug === m[2]) ? m[2] : null;
-  return { lang, slug };
+  return { lang: 'en', slug };
 };
 
 const switchProPath = (lang: Lang, slug: string | null) => {
@@ -376,27 +375,6 @@ export const ProfessionalPage: React.FC<{
           </nav>
 
           <div className="pro-header-actions">
-            <div className="pro-langs" role="group" aria-label="Dil / Language">
-              {(['tr', 'en'] as const).map((code) =>
-                code === lang ? (
-                  <span key={code} className="is-current" aria-current="true">
-                    {code.toUpperCase()}
-                  </span>
-                ) : (
-                  <a
-                    key={code}
-                    href={switchProPath(lang, activeSlug)}
-                    hrefLang={otherLang}
-                    lang={otherLang}
-                    aria-label={t.langSwitchAria}
-                    onClick={handleLangSwitch}
-                  >
-                    {code.toUpperCase()}
-                  </a>
-                ),
-              )}
-            </div>
-
             <button
               type="button"
               className="pro-icon-btn pro-theme-btn"
