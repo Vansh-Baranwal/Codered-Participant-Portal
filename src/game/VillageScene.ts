@@ -31,7 +31,7 @@ interface DoorEntry {
 }
 
 interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
-  kind: 'gingerbread' | 'cow';
+  kind: 'gingerbread' | 'reindeer';
   area: { x: number; y: number; w: number; h: number };
   nextAction: number;
   nextEmote: number;
@@ -87,6 +87,16 @@ export class VillageScene extends Phaser.Scene {
     this.load.svg('xmas-present-red', '/assets/christmas/RedPresent.svg', { width: 38, height: 45 });
     this.load.svg('xmas-flake-green', '/assets/christmas/GreenSnowFlake.svg', { width: 28, height: 29 });
     this.load.svg('xmas-flake-red', '/assets/christmas/RedSnowFlake.svg', { width: 28, height: 29 });
+    this.load.svg('xmas-snowman', '/assets/christmas/Snowman.svg', { width: 60, height: 75 });
+    this.load.svg('xmas-candycane', '/assets/christmas/CandyCane.svg', { width: 32, height: 48 });
+    this.load.svg('xmas-hollybush', '/assets/christmas/HollyBush.svg', { width: 48, height: 40 });
+    this.load.svg('xmas-poinsettia', '/assets/christmas/Poinsettia.svg', { width: 28, height: 28 });
+    this.load.svg('xmas-snowflower', '/assets/christmas/SnowFlower.svg', { width: 26, height: 26 });
+    this.load.svg('xmas-gingerhouse', '/assets/christmas/GingerbreadHouse.svg', { width: 112, height: 120 });
+    this.load.svg('xmas-snowdrift', '/assets/christmas/SnowDrift.svg', { width: 46, height: 23 });
+    this.load.svg('xmas-icefloe', '/assets/christmas/IceFloe.svg', { width: 44, height: 26 });
+    this.load.svg('xmas-wreath', '/assets/christmas/ChristmasWreath.svg', { width: 32, height: 32 });
+    this.load.svg('xmas-reindeer', '/assets/christmas/Reindeer.svg', { width: 62, height: 56 });
   }
 
   create() {
@@ -200,6 +210,8 @@ export class VillageScene extends Phaser.Scene {
       const layer = map.createBlankLayer(name, tileset);
       if (!layer) continue;
       layer.setScale(MAP_SCALE).setDepth(depth);
+      if (name === 'grass') layer.setTint(0xdbeafe);
+      if (name === 'hills') layer.setTint(0xe2e8f0);
       for (let i = 0; i < data.length; i++) {
         if (data[i] >= 0) {
           layer.putTileAt(data[i], i % villageMap.width, Math.floor(i / villageMap.width));
@@ -232,6 +244,88 @@ export class VillageScene extends Phaser.Scene {
         return;
       }
 
+      if (obj.f === 'sunflower') {
+        const snowman = this.add
+          .image(obj.x, obj.y, 'xmas-snowman')
+          .setOrigin(0.5, 1)
+          .setScale(1.0)
+          .setDepth(obj.y);
+        if (!reduced) {
+          this.tweens.add({
+            targets: snowman,
+            angle: { from: -2, to: 2 },
+            duration: 2100 + (idx % 3) * 300,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.inOut',
+          });
+        }
+        return;
+      }
+
+      if (obj.f === 'bush' || obj.f === 'bush_berry') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-hollybush')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'bush_berry' ? 1.05 : 0.95)
+          .setDepth(obj.y);
+        return;
+      }
+
+      if (obj.f === 'chicken_house') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-gingerhouse')
+          .setOrigin(0.5, 1)
+          .setScale(1.0)
+          .setDepth(obj.y);
+        return;
+      }
+
+      if (obj.f === 'stump' || obj.f === 'mush_red' || obj.f === 'mush_red2' || obj.f === 'mush_purple2') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-candycane')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'stump' ? 0.95 : 0.7)
+          .setDepth(obj.y);
+        return;
+      }
+
+      if (obj.f === 'flower_pink' || obj.f === 'flower_pink_small' || obj.f === 'flower_y') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-poinsettia')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'flower_pink_small' ? 0.72 : 0.95)
+          .setDepth(obj.flat ? -5 : obj.y);
+        return;
+      }
+
+      if (obj.f === 'flower_blue' || obj.f === 'flower_y_small') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-snowflower')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'flower_y_small' ? 0.72 : 0.95)
+          .setDepth(obj.flat ? -5 : obj.y);
+        return;
+      }
+
+      if (obj.f === 'sprout' || obj.f === 'sprouts' || obj.f === 'hay') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-snowdrift')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'hay' ? 0.95 : 0.75)
+          .setDepth(-5);
+        return;
+      }
+
+      if (obj.f === 'lily' || obj.f === 'lily_big') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-icefloe')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f === 'lily_big' ? 1.15 : 0.85)
+          .setDepth(-5);
+        return;
+      }
+
       if (obj.f === 'milk' || obj.f === 'log') {
         const key = obj.f === 'milk' ? 'xmas-present-green' : 'xmas-present-red';
         this.add
@@ -255,6 +349,21 @@ export class VillageScene extends Phaser.Scene {
       const sprite = this.add.image(b.doorX, b.doorY, b.key).setScale(BUILDING_SCALE);
       sprite.setOrigin(0.5, DOOR_TOP_OFFSETS[b.key] / sprite.height);
       sprite.setDepth(b.doorY);
+
+      this.add
+        .image(b.doorX, b.doorY - 38, 'xmas-wreath')
+        .setScale(0.9)
+        .setDepth(b.doorY + 1);
+      this.add
+        .image(b.doorX - 42, b.doorY + 6, 'xmas-present-red')
+        .setOrigin(0.5, 1)
+        .setScale(0.75)
+        .setDepth(b.doorY + 6);
+      this.add
+        .image(b.doorX + 42, b.doorY + 6, 'xmas-present-green')
+        .setOrigin(0.5, 1)
+        .setScale(0.75)
+        .setDepth(b.doorY + 6);
 
       const blockW = sprite.displayWidth * 0.9;
       const blockH = sprite.displayHeight * 0.4;
@@ -349,14 +458,14 @@ export class VillageScene extends Phaser.Scene {
   private spawnAnimals() {
     this.animals = this.physics.add.group();
     const spawnGroup = (
-      kind: 'gingerbread' | 'cow',
+      kind: 'gingerbread' | 'reindeer',
       area: { x: number; y: number; w: number; h: number },
       count: number,
     ) => {
       for (let i = 0; i < count; i++) {
         const ax = area.x + 20 + Math.random() * (area.w - 40);
         const ay = area.y + 20 + Math.random() * (area.h - 40);
-        const textureKey = kind === 'gingerbread' ? 'xmas-gingerbread' : 'cow';
+        const textureKey = kind === 'gingerbread' ? 'xmas-gingerbread' : 'xmas-reindeer';
         const sprite = this.animals.create(ax, ay, textureKey) as AnimalSprite;
         sprite.kind = kind;
         sprite.area = area;
@@ -367,15 +476,14 @@ export class VillageScene extends Phaser.Scene {
           sprite.setScale(1.0);
           sprite.setBodySize(22, 14).setOffset(6, 28);
         } else {
-          sprite.setScale(2.5);
-          sprite.setBodySize(20, 8).setOffset(6, 20);
-          sprite.play('cow-idle');
+          sprite.setScale(1.0);
+          sprite.setBodySize(36, 16).setOffset(13, 38);
         }
       }
     };
 
     spawnGroup('gingerbread', villageMap.chickens, 3);
-    spawnGroup('cow', villageMap.cows, 2);
+    spawnGroup('reindeer', villageMap.cows, 2);
 
     this.physics.add.collider(this.animals, this.obstacles);
     this.physics.add.collider(this.animals, this.player);
@@ -539,22 +647,19 @@ export class VillageScene extends Phaser.Scene {
 
       if (a.x < area.x + 10 || a.x > area.x + area.w - 10 || a.y < area.y + 10 || a.y > area.y + area.h - 6) {
         const angle = Phaser.Math.Angle.Between(a.x, a.y, area.x + area.w / 2, area.y + area.h / 2);
-        const speed = a.kind === 'cow' ? 18 : 34;
+        const speed = a.kind === 'reindeer' ? 24 : 34;
         a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-        if (a.kind === 'cow') a.play('cow-walk', true);
         a.nextAction = now + 600;
       } else if (now > a.nextAction) {
-        const shouldWalk = Math.random() > (a.kind === 'cow' ? 0.6 : 0.35);
+        const shouldWalk = Math.random() > (a.kind === 'reindeer' ? 0.55 : 0.35);
         a.nextAction =
-          now + (a.kind === 'cow' ? 2500 + Math.random() * 3000 : 1000 + Math.random() * 2000);
+          now + (a.kind === 'reindeer' ? 2200 + Math.random() * 2800 : 1000 + Math.random() * 2000);
         if (shouldWalk) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = a.kind === 'cow' ? 16 : 34;
+          const speed = a.kind === 'reindeer' ? 22 : 34;
           a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
-          if (a.kind === 'cow') a.play('cow-walk', true);
         } else {
           a.setVelocity(0, 0);
-          if (a.kind === 'cow') a.play('cow-idle', true);
         }
       }
 
@@ -562,16 +667,15 @@ export class VillageScene extends Phaser.Scene {
         a.setFlipX(body.velocity.x < 0);
       }
 
-      if (a.kind === 'gingerbread') {
-        const moving = Math.hypot(body.velocity.x, body.velocity.y) > 4;
-        if (moving) {
-          const phase = (now * 0.012) + (a.waddlePhase ?? 0);
-          a.setAngle(Math.sin(phase) * 9);
-          a.setScale(1.0, 1.0 + Math.abs(Math.sin(phase)) * 0.08);
-        } else {
-          a.setAngle(0);
-          a.setScale(1.0, 1.0);
-        }
+      const moving = Math.hypot(body.velocity.x, body.velocity.y) > 4;
+      if (moving) {
+        const rate = a.kind === 'gingerbread' ? 0.012 : 0.009;
+        const phase = now * rate + (a.waddlePhase ?? 0);
+        a.setAngle(Math.sin(phase) * (a.kind === 'gingerbread' ? 9 : 4));
+        a.setScale(1.0, 1.0 + Math.abs(Math.sin(phase)) * 0.08);
+      } else {
+        a.setAngle(0);
+        a.setScale(1.0, 1.0);
       }
 
       a.setDepth(body.bottom);
@@ -583,8 +687,8 @@ export class VillageScene extends Phaser.Scene {
         a.nextEmote = now + 5000;
         this.emote(
           a.x,
-          a.y - (a.kind === 'cow' ? 50 : 30),
-          a.kind === 'cow' ? 'emoji_heart' : 'emoji_note',
+          a.y - (a.kind === 'reindeer' ? 50 : 30),
+          a.kind === 'reindeer' ? 'emoji_heart' : 'emoji_note',
         );
       }
       return true;
