@@ -55,6 +55,7 @@ export class VillageScene extends Phaser.Scene {
   private animals!: Phaser.Physics.Arcade.Group;
   private chest!: Phaser.GameObjects.Image;
   private chestExtra?: Phaser.GameObjects.Image;
+  private santaHat?: Phaser.GameObjects.Image;
   private doorDebug?: Phaser.GameObjects.Graphics;
 
   constructor(lang: Lang, onPortalEnter: (view: ViewState) => void) {
@@ -97,6 +98,14 @@ export class VillageScene extends Phaser.Scene {
     this.load.svg('xmas-icefloe', '/assets/christmas/IceFloe.svg', { width: 44, height: 26 });
     this.load.svg('xmas-wreath', '/assets/christmas/ChristmasWreath.svg', { width: 32, height: 32 });
     this.load.svg('xmas-reindeer', '/assets/christmas/Reindeer.svg', { width: 62, height: 56 });
+    this.load.svg('xmas-building-projeler', '/assets/christmas/BuildingProjects.svg', { width: 180, height: 170 });
+    this.load.svg('xmas-building-sosyal', '/assets/christmas/BuildingSocial.svg', { width: 180, height: 170 });
+    this.load.svg('xmas-building-galeri', '/assets/christmas/BuildingGallery.svg', { width: 180, height: 170 });
+    this.load.svg('xmas-bridge', '/assets/christmas/WinterBridge.svg', { width: 144, height: 64 });
+    this.load.svg('xmas-crop', '/assets/christmas/PeppermintCrop.svg', { width: 38, height: 38 });
+    this.load.svg('xmas-cookies', '/assets/christmas/CookiePlate.svg', { width: 42, height: 32 });
+    this.load.svg('xmas-rock', '/assets/christmas/SnowyRock.svg', { width: 42, height: 32 });
+    this.load.svg('xmas-santahat', '/assets/christmas/SantaHat.svg', { width: 34, height: 28 });
   }
 
   create() {
@@ -130,6 +139,11 @@ export class VillageScene extends Phaser.Scene {
     if (fromBuilding) {
       this.player.play('idle-up');
     }
+
+    this.santaHat = this.add
+      .image(this.player.x, this.player.y - 22, 'xmas-santahat')
+      .setOrigin(0.5, 0.85)
+      .setDepth(this.player.y + 1);
 
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
@@ -336,23 +350,62 @@ export class VillageScene extends Phaser.Scene {
         return;
       }
 
-      this.add
+      if (obj.f === 'bridge_h') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-bridge')
+          .setOrigin(0.5, 1)
+          .setScale(1.0)
+          .setDepth(-5);
+        return;
+      }
+
+      if (obj.f.startsWith('wheat_') || obj.f.startsWith('tomato_')) {
+        this.add
+          .image(obj.x, obj.y, 'xmas-crop')
+          .setOrigin(0.5, 1)
+          .setScale(0.85)
+          .setDepth(-5);
+        return;
+      }
+
+      if (obj.f === 'nest_egg') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-cookies')
+          .setOrigin(0.5, 1)
+          .setScale(0.85)
+          .setDepth(-5);
+        return;
+      }
+
+      if (obj.f === 'rock_small' || obj.f === 'rock_water' || obj.f === 'rock_water_small') {
+        this.add
+          .image(obj.x, obj.y, 'xmas-rock')
+          .setOrigin(0.5, 1)
+          .setScale(obj.f.includes('small') ? 0.65 : 0.9)
+          .setDepth(obj.flat ? -5 : obj.y);
+        return;
+      }
+
+      const atlasImg = this.add
         .image(obj.x, obj.y, 'village', obj.f)
         .setOrigin(0.5, 1)
         .setScale(MAP_SCALE)
         .setDepth(obj.flat ? -5 : obj.y);
+      if (obj.f.startsWith('fence_')) {
+        atlasImg.setTint(0xe2e8f0);
+      }
     });
   }
 
   private buildBuildings() {
     for (const b of villageMap.buildings) {
-      const sprite = this.add.image(b.doorX, b.doorY, b.key).setScale(BUILDING_SCALE);
-      sprite.setOrigin(0.5, DOOR_TOP_OFFSETS[b.key] / sprite.height);
+      const sprite = this.add.image(b.doorX, b.doorY, `xmas-building-${b.key}`);
+      sprite.setOrigin(0.5, 152 / 170);
       sprite.setDepth(b.doorY);
 
       this.add
-        .image(b.doorX, b.doorY - 38, 'xmas-wreath')
-        .setScale(0.9)
+        .image(b.doorX, b.doorY - 46, 'xmas-wreath')
+        .setScale(0.85)
         .setDepth(b.doorY + 1);
       this.add
         .image(b.doorX - 42, b.doorY + 6, 'xmas-present-red')
@@ -365,8 +418,8 @@ export class VillageScene extends Phaser.Scene {
         .setScale(0.75)
         .setDepth(b.doorY + 6);
 
-      const blockW = sprite.displayWidth * 0.9;
-      const blockH = sprite.displayHeight * 0.4;
+      const blockW = sprite.displayWidth * 0.86;
+      const blockH = sprite.displayHeight * 0.36;
       this.addBlock(b.doorX - blockW / 2, b.doorY - 2 - blockH, blockW, blockH);
 
       const zone = new Phaser.Geom.Rectangle(b.doorX - 20, b.doorY - 4, 40, 22);
@@ -428,6 +481,7 @@ export class VillageScene extends Phaser.Scene {
         .image(g.x, g.y, 'village', 'gate')
         .setOrigin(0, 1)
         .setScale(MAP_SCALE)
+        .setTint(0xe2e8f0)
         .setDepth(g.y);
       this.gates.push({
         sprite,
@@ -748,9 +802,9 @@ export class VillageScene extends Phaser.Scene {
         sessionStorage.setItem('lastView', d.target);
         this.player.setVelocity(0, 0);
         this.tweens.add({
-          targets: this.player,
+          targets: this.santaHat ? [this.player, this.santaHat] : this.player,
           alpha: 0,
-          y: this.player.y - 16,
+          y: '-=16',
           duration: 380,
           ease: 'Sine.in',
           onComplete: () => this.onPortalEnter(d.target),
@@ -809,6 +863,11 @@ export class VillageScene extends Phaser.Scene {
     }
 
     this.player.setDepth(body.bottom);
+    if (this.santaHat) {
+      const hatBob = ax > 10 || ay > 10 ? Math.abs(Math.sin(now * 0.014)) * 2.5 : 0;
+      this.santaHat.setPosition(this.player.x, this.player.y - 22 - hatBob);
+      this.santaHat.setDepth(body.bottom + 1);
+    }
     this.updateChest();
     this.updateGates();
     this.updateDoors(vy < -40 && ay >= ax * 0.5);
