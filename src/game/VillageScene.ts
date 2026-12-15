@@ -973,7 +973,7 @@ export class VillageScene extends Phaser.Scene {
       if (withWarmGlow) {
         const glow = this.add
           .image(x, y, 'warm-glow')
-          .setScale(scale * 0.9)
+          .setScale(scale * 0.85)
           .setBlendMode(Phaser.BlendModes.ADD)
           .setDepth(97999)
           .setVisible(false);
@@ -982,18 +982,18 @@ export class VillageScene extends Phaser.Scene {
     };
 
     for (const b of villageMap.buildings) {
-      addLight(b.doorX, b.doorY - 26, 1.35, true);
+      addLight(b.doorX, b.doorY - 26, 0.78, true);
     }
 
     const gingerHouse = villageMap.objects.find((o) => o.f === 'chicken_house');
     if (gingerHouse) {
-      addLight(gingerHouse.x, gingerHouse.y - 36, 0.95, true);
+      addLight(gingerHouse.x, gingerHouse.y - 36, 0.55, true);
     }
 
-    addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.75, true);
+    addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.45, true);
     const bridges = (villageMap as { bridges?: Array<typeof villageMap.bridge> }).bridges ?? [villageMap.bridge];
     for (const br of bridges) {
-      addLight((br.x0 + br.x1) / 2, br.laneTop + 18, 0.85, true);
+      addLight((br.x0 + br.x1) / 2, br.laneTop + 18, 0.5, true);
     }
 
     // Codered'26 welcome banner at starting spawn crossroads
@@ -1006,7 +1006,7 @@ export class VillageScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDepth(by);
     this.addBlock(bx - 84, by - 18, 168, 18);
-    addLight(bx, by - 36, 1.15, true);
+    addLight(bx, by - 36, 0.68, true);
 
     // Decorative festive lamp posts throughout the map
     const lampSpots: Array<[number, number]> = [
@@ -1026,7 +1026,7 @@ export class VillageScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setDepth(ly);
       this.addBlock(lx - 8, ly - 10, 16, 10);
-      addLight(lx, ly - 38, 0.88, true);
+      addLight(lx, ly - 38, 0.5, true);
     }
 
     this.nightOverlay = this.add
@@ -1061,7 +1061,7 @@ export class VillageScene extends Phaser.Scene {
     this.nightOverlay.fill(0x0a1026, this.nightAlpha);
 
     // Player personal lantern halo
-    this.lightStamp.setScale(1.05);
+    this.lightStamp.setScale(0.6);
     this.nightOverlay.erase(
       this.lightStamp,
       this.player.x,
