@@ -496,21 +496,12 @@ export class VillageScene extends Phaser.Scene {
       if (near !== g.open) {
         g.open = near;
         this.tweens.killTweensOf(g.sprite);
-        if (g.vertical) {
-          this.tweens.add({
-            targets: g.sprite,
-            angle: near ? 15 : 90,
-            duration: near ? 220 : 320,
-            ease: near ? 'Sine.out' : 'Back.out',
-          });
-        } else {
-          this.tweens.add({
-            targets: g.sprite,
-            scaleX: near ? MAP_SCALE * 0.2 : MAP_SCALE,
-            duration: near ? 220 : 320,
-            ease: near ? 'Sine.out' : 'Back.out',
-          });
-        }
+        this.tweens.add({
+          targets: g.sprite,
+          scaleX: near ? MAP_SCALE * 0.2 : MAP_SCALE,
+          duration: near ? 220 : 320,
+          ease: near ? 'Sine.out' : 'Back.out',
+        });
       }
     }
   }
