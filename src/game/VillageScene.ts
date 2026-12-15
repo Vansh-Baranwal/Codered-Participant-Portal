@@ -110,6 +110,8 @@ export class VillageScene extends Phaser.Scene {
     this.load.svg('xmas-crop', '/assets/christmas/PeppermintCrop.svg', { width: 38, height: 38 });
     this.load.svg('xmas-cookies', '/assets/christmas/CookiePlate.svg', { width: 42, height: 32 });
     this.load.svg('xmas-rock', '/assets/christmas/SnowyRock.svg', { width: 42, height: 32 });
+    this.load.svg('xmas-banner', '/assets/christmas/CoderedBanner.svg', { width: 200, height: 92 });
+    this.load.svg('xmas-lamp', '/assets/christmas/FestiveLamp.svg', { width: 42, height: 63 });
   }
 
   create() {
@@ -952,6 +954,36 @@ export class VillageScene extends Phaser.Scene {
 
     addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.75, true);
     addLight((villageMap.bridge.x0 + villageMap.bridge.x1) / 2, villageMap.bridge.laneTop + 18, 0.85, true);
+
+    // Codered'26 welcome banner at starting spawn crossroads
+    const bx = villageMap.spawn.x;
+    const by = villageMap.spawn.y - 36;
+    this.add
+      .image(bx, by, 'xmas-banner')
+      .setOrigin(0.5, 1)
+      .setDepth(by - 20);
+    this.addBlock(bx - 78, by - 14, 14, 14);
+    this.addBlock(bx + 64, by - 14, 14, 14);
+    addLight(bx, by - 36, 1.15, true);
+
+    // Decorative festive lamp posts throughout the map
+    const lampSpots: Array<[number, number]> = [
+      [330, 432],  // GALLERY path
+      [792, 480],  // West bridge approach
+      [1020, 480], // East bridge approach
+      [1044, 608], // Outside Reindeer pen gate
+      [1068, 924], // Outside SOCIAL
+      [432, 748],  // Outside Gingerbread pen gate
+      [744, 768],  // Southern path
+    ];
+    for (const [lx, ly] of lampSpots) {
+      this.add
+        .image(lx, ly, 'xmas-lamp')
+        .setOrigin(0.5, 1)
+        .setDepth(ly);
+      this.addBlock(lx - 8, ly - 10, 16, 10);
+      addLight(lx, ly - 38, 0.88, true);
+    }
 
     this.nightOverlay = this.add
       .renderTexture(0, 0, WORLD_W, WORLD_H)
