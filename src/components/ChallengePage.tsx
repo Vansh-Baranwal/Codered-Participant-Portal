@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from './AppContext';
 import { ViewState } from '../data/i18n';
-import { Eyebrow, InteriorShell, PAPER_CARD_CLASS, ScrollReveal } from './PixelDrawings';
+import { Eyebrow, InteriorShell } from './PixelDrawings';
 
 interface ChallengeConfig {
   num: string;
@@ -54,19 +54,7 @@ export const ChallengePage: React.FC<{ variant: 'PORTFOLIO' | 'ARCADE' | 'GALLER
       eyebrow={<Eyebrow n={cfg.num}>CODERED’26</Eyebrow>}
       onBack={handleBack}
     >
-      <ScrollReveal slot={3} immediate className="mt-8">
-        <div className={`${PAPER_CARD_CLASS} p-6 md:p-8`}>
-          <p className="font-pixel text-[10px] uppercase tracking-[0.16em] text-[#8d5d42]">
-            {cfg.title}
-          </p>
-          <h2 className="mt-3 font-heading text-2xl font-extrabold tracking-tight text-[#262b44]">
-            {cfg.title} Workspace
-          </h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-[#5b6075]">
-            Welcome to {cfg.title} of Codered’26.
-          </p>
-        </div>
-      </ScrollReveal>
+      {null}
     </InteriorShell>
   );
 };
