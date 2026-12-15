@@ -32,7 +32,7 @@ interface DoorEntry {
 }
 
 interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
-  kind: 'gingerbread' | 'reindeer';
+  kind: 'reindeer';
   area: { x: number; y: number; w: number; h: number };
   nextAction: number;
   nextEmote: number;
@@ -544,38 +544,47 @@ export class VillageScene extends Phaser.Scene {
   private spawnAnimals() {
     this.animals = this.physics.add.group();
     const spawnGroup = (
-      kind: 'gingerbread' | 'reindeer',
       area: { x: number; y: number; w: number; h: number },
       count: number,
     ) => {
       for (let i = 0; i < count; i++) {
         const ax = area.x + 20 + Math.random() * (area.w - 40);
         const ay = area.y + 20 + Math.random() * (area.h - 40);
-        const textureKey = kind === 'gingerbread' ? 'xmas-gingerbread' : 'xmas-reindeer';
-        const sprite = this.animals.create(ax, ay, textureKey) as AnimalSprite;
-        sprite.kind = kind;
+        const sprite = this.animals.create(ax, ay, 'xmas-reindeer') as AnimalSprite;
+        sprite.kind = 'reindeer';
         sprite.area = area;
         sprite.nextAction = 0;
         sprite.nextEmote = 0;
         sprite.waddlePhase = Math.random() * Math.PI * 2;
-        if (kind === 'gingerbread') {
-          sprite.setScale(1.0);
-          sprite.setBodySize(22, 14).setOffset(6, 28);
-          sprite.shadow = this.addShadow(ax, ay + 20, 24, 8, 0.2);
-        } else {
-          sprite.setScale(1.0);
-          sprite.setBodySize(36, 16).setOffset(13, 38);
-          sprite.shadow = this.addShadow(ax, ay + 25, 38, 11, 0.22);
-        }
+        sprite.setScale(1.0);
+        sprite.setBodySize(36, 16).setOffset(13, 38);
+        sprite.shadow = this.addShadow(ax, ay + 25, 38, 11, 0.22);
       }
     };
 
-    spawnGroup('gingerbread', villageMap.chickens, 3);
-    spawnGroup('reindeer', villageMap.cows, 2);
+    spawnGroup(villageMap.chickens, 2);
+    spawnGroup(villageMap.cows, 2);
 
     this.physics.add.collider(this.animals, this.obstacles);
     this.physics.add.collider(this.animals, this.player);
     this.physics.add.collider(this.animals, this.animals);
+
+    // Static decorative Gingerbread Men placed at festive spots across the village
+    const staticGingerbreadSpots: Array<[number, number]> = [
+      [700, 504],   // Near Codered'26 banner
+      [856, 344],   // Outside CHALLENGE 3
+      [1224, 344],  // Outside CHALLENGE 1
+      [354, 1086],  // Outside CHALLENGE 2
+      [744, 832],   // Inside Gingerbread House yard
+    ];
+    for (const [gx, gy] of staticGingerbreadSpots) {
+      this.addShadow(gx, gy - 2, 24, 8, 0.22);
+      this.add
+        .image(gx, gy, 'xmas-gingerbread')
+        .setOrigin(0.5, 1)
+        .setDepth(gy);
+      this.addBlock(gx - 11, gy - 14, 22, 14);
+    }
   }
 
   private buildAmbient() {
@@ -735,16 +744,15 @@ export class VillageScene extends Phaser.Scene {
 
       if (a.x < area.x + 10 || a.x > area.x + area.w - 10 || a.y < area.y + 10 || a.y > area.y + area.h - 6) {
         const angle = Phaser.Math.Angle.Between(a.x, a.y, area.x + area.w / 2, area.y + area.h / 2);
-        const speed = a.kind === 'reindeer' ? 24 : 34;
+        const speed = 24;
         a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
         a.nextAction = now + 600;
       } else if (now > a.nextAction) {
-        const shouldWalk = Math.random() > (a.kind === 'reindeer' ? 0.55 : 0.35);
-        a.nextAction =
-          now + (a.kind === 'reindeer' ? 2200 + Math.random() * 2800 : 1000 + Math.random() * 2000);
+        const shouldWalk = Math.random() > 0.55;
+        a.nextAction = now + 2200 + Math.random() * 2800;
         if (shouldWalk) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = a.kind === 'reindeer' ? 22 : 34;
+          const speed = 22;
           a.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
         } else {
           a.setVelocity(0, 0);
@@ -757,9 +765,8 @@ export class VillageScene extends Phaser.Scene {
 
       const moving = Math.hypot(body.velocity.x, body.velocity.y) > 4;
       if (moving) {
-        const rate = a.kind === 'gingerbread' ? 0.012 : 0.009;
-        const phase = now * rate + (a.waddlePhase ?? 0);
-        a.setAngle(Math.sin(phase) * (a.kind === 'gingerbread' ? 9 : 4));
+        const phase = now * 0.009 + (a.waddlePhase ?? 0);
+        a.setAngle(Math.sin(phase) * 4);
         a.setScale(1.0, 1.0 + Math.abs(Math.sin(phase)) * 0.08);
       } else {
         a.setAngle(0);
@@ -776,11 +783,7 @@ export class VillageScene extends Phaser.Scene {
         Phaser.Math.Distance.Between(a.x, a.y, this.player.x, this.player.y) < 100
       ) {
         a.nextEmote = now + 5000;
-        this.emote(
-          a.x,
-          a.y - (a.kind === 'reindeer' ? 50 : 30),
-          a.kind === 'reindeer' ? 'emoji_heart' : 'emoji_note',
-        );
+        this.emote(a.x, a.y - 50, 'emoji_heart');
       }
       return true;
     });
