@@ -1,66 +1,23 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AppProvider, useApp } from './components/AppContext';
-import { proPath, ViewState, villagePath } from './data/i18n';
-import { PRO_OVERLAY_CHANGE, PRO_OVERLAY_REQUEST } from './components/VillageHub';
+import { ViewState } from './data/i18n';
 import { VillageHub } from './components/VillageHub';
-import { ProjectsInterior } from './components/ProjectsInterior';
-import { SocialInterior } from './components/SocialInterior';
-import { GalleryInterior } from './components/GalleryInterior';
-import { HudControls } from './components/HudControls';
-
-const ProfessionalOverlay = lazy(() =>
-  import('./components/ProfessionalOverlay').then((m) => ({ default: m.ProfessionalOverlay })),
-);
-
-const isProPath = (pathname: string) =>
-  pathname === '/professional' || pathname.startsWith('/professional/');
+import { ChallengePage } from './components/ChallengePage';
 
 const AppShell: React.FC = () => {
-  const { lang, currentView } = useApp();
-  const [proOpen, setProOpen] = useState(
-    () => typeof window !== 'undefined' && isProPath(window.location.pathname),
-  );
-
-  const openPro = useCallback(() => {
-    if (!isProPath(window.location.pathname)) {
-      window.history.pushState({ pro: true }, '', proPath(lang));
-    }
-    setProOpen(true);
-  }, [lang]);
-
-  const closePro = useCallback(() => {
-    window.history.pushState(null, '', villagePath(lang));
-    setProOpen(false);
-  }, [lang]);
-
-  useEffect(() => {
-    const onPop = () => setProOpen(isProPath(window.location.pathname));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent(PRO_OVERLAY_CHANGE, { detail: proOpen }));
-  }, [proOpen]);
-
-  useEffect(() => {
-    window.addEventListener(PRO_OVERLAY_REQUEST, openPro);
-    return () => window.removeEventListener(PRO_OVERLAY_REQUEST, openPro);
-  }, [openPro]);
-
-  const showHud = !proOpen && currentView === ViewState.HUB;
+  const { currentView } = useApp();
 
   const renderView = () => {
     switch (currentView) {
       case ViewState.HUB:
         return <VillageHub />;
       case ViewState.PORTFOLIO:
-        return <ProjectsInterior />;
+        return <ChallengePage variant="PORTFOLIO" />;
       case ViewState.ARCADE:
-        return <SocialInterior />;
+        return <ChallengePage variant="ARCADE" />;
       case ViewState.GALLERY:
-        return <GalleryInterior />;
+        return <ChallengePage variant="GALLERY" />;
       default:
         return <VillageHub />;
     }
@@ -80,16 +37,6 @@ const AppShell: React.FC = () => {
           {renderView()}
         </motion.main>
       </AnimatePresence>
-
-      {showHud && <HudControls onOpenPro={openPro} />}
-
-      {proOpen && (
-        <Suspense
-          fallback={<div className="fixed inset-0 z-[10050] bg-[#faf6ee] dark:bg-[#161a2b]" />}
-        >
-          <ProfessionalOverlay onClose={closePro} />
-        </Suspense>
-      )}
     </div>
   );
 };

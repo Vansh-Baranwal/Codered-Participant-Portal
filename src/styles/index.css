@@ -16,13 +16,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Caveat Pro";
-  src: url(/pro/fonts/caveat-tr.woff2) format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

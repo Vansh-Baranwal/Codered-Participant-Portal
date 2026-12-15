@@ -6,14 +6,6 @@ import { useApp } from './AppContext';
 import { translations } from '../data/i18n';
 import { TouchJoystick } from './TouchJoystick';
 
-export const PRO_OVERLAY_CHANGE = 'pro-overlay-change';
-export const PRO_OVERLAY_REQUEST = 'pro-overlay-request';
-
-const isProOverlayOpen = () =>
-  typeof window !== 'undefined' &&
-  (window.location.pathname === '/professional' ||
-    window.location.pathname.startsWith('/professional/'));
-
 const isCoarse =
   typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
@@ -76,20 +68,6 @@ export const VillageHub: React.FC = () => {
       gameRef.current = null;
     };
   }, [lang, setCurrentView]);
-
-  useEffect(() => {
-    const syncOverlay = (open: boolean) => {
-      const g = gameRef.current;
-      if (!g) return;
-      if (g.input.keyboard) g.input.keyboard.enabled = !open;
-      if (open) g.loop.sleep();
-      else g.loop.wake();
-    };
-    const onOverlay = (e: Event) => syncOverlay((e as CustomEvent<boolean>).detail);
-    window.addEventListener(PRO_OVERLAY_CHANGE, onOverlay);
-    gameRef.current?.events.once(Phaser.Core.Events.READY, () => syncOverlay(isProOverlayOpen()));
-    return () => window.removeEventListener(PRO_OVERLAY_CHANGE, onOverlay);
-  }, []);
 
   const handleJoystick = (x: number, y: number) => {
     if (!gameRef.current) return;
