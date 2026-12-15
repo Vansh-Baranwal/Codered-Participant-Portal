@@ -873,16 +873,18 @@ export class VillageScene extends Phaser.Scene {
       vy *= 0.7071;
     }
 
-    const bridge = villageMap.bridge;
+    const bridges = (villageMap as { bridges?: Array<typeof villageMap.bridge> }).bridges ?? [villageMap.bridge];
     const body = this.player.body as Phaser.Physics.Arcade.Body;
-    if (
-      Math.abs(vx) > Math.abs(vy) * 1.5 &&
-      this.player.x > bridge.x0 - 60 &&
-      this.player.x < bridge.x1 + 60
-    ) {
-      const diff = (bridge.laneTop + bridge.laneBottom) / 2 - (body.bottom - 4);
-      if (Math.abs(diff) > 2 && Math.abs(diff) < 70) {
-        vy += Phaser.Math.Clamp(diff * 6, -speed, speed);
+    for (const bridge of bridges) {
+      if (
+        Math.abs(vx) > Math.abs(vy) * 1.5 &&
+        this.player.x > bridge.x0 - 60 &&
+        this.player.x < bridge.x1 + 60
+      ) {
+        const diff = (bridge.laneTop + bridge.laneBottom) / 2 - (body.bottom - 4);
+        if (Math.abs(diff) > 2 && Math.abs(diff) < 70) {
+          vy += Phaser.Math.Clamp(diff * 6, -speed, speed);
+        }
       }
     }
 
@@ -986,7 +988,10 @@ export class VillageScene extends Phaser.Scene {
     }
 
     addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.75, true);
-    addLight((villageMap.bridge.x0 + villageMap.bridge.x1) / 2, villageMap.bridge.laneTop + 18, 0.85, true);
+    const bridges = (villageMap as { bridges?: Array<typeof villageMap.bridge> }).bridges ?? [villageMap.bridge];
+    for (const br of bridges) {
+      addLight((br.x0 + br.x1) / 2, br.laneTop + 18, 0.85, true);
+    }
 
     // Codered'26 welcome banner at starting spawn crossroads
     const bx = villageMap.spawn.x;
@@ -1002,11 +1007,12 @@ export class VillageScene extends Phaser.Scene {
 
     // Decorative festive lamp posts throughout the map
     const lampSpots: Array<[number, number]> = [
-      [330, 432],  // GALLERY path
-      [792, 480],  // West bridge approach
-      [1020, 480], // East bridge approach
-      [1044, 608], // Outside Reindeer pen gate
-      [1068, 924], // Outside SOCIAL
+      [330, 432],  // CHALLENGE 3 path
+      [792, 444],  // Bridge 1 West approach
+      [1020, 444], // Bridge 1 East approach
+      [1020, 876], // Bridge 2 East approach
+      [1044, 756], // Outside Reindeer pen gate
+      [1068, 1044], // Outside CHALLENGE 2
       [432, 748],  // Outside Gingerbread pen gate
       [744, 768],  // Southern path
     ];
