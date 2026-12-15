@@ -4610,8 +4610,8 @@ export const villageMap = {
     },
     {
       "f": "milk",
-      "x": 654,
-      "y": 480,
+      "x": 408,
+      "y": 576,
       "flat": false
     },
     {
@@ -5185,8 +5185,8 @@ export const villageMap = {
     }
   ],
   "chest": {
-    "x": 600,
-    "y": 480
+    "x": 664,
+    "y": 576
   },
   "flowers": [
     [

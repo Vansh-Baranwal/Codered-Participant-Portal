@@ -961,9 +961,8 @@ export class VillageScene extends Phaser.Scene {
     this.add
       .image(bx, by, 'xmas-banner')
       .setOrigin(0.5, 1)
-      .setDepth(by - 20);
-    this.addBlock(bx - 78, by - 14, 14, 14);
-    this.addBlock(bx + 64, by - 14, 14, 14);
+      .setDepth(by);
+    this.addBlock(bx - 84, by - 18, 168, 18);
     addLight(bx, by - 36, 1.15, true);
 
     // Decorative festive lamp posts throughout the map
