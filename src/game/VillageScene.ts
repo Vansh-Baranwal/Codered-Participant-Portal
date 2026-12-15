@@ -37,6 +37,7 @@ interface AnimalSprite extends Phaser.Physics.Arcade.Sprite {
   nextAction: number;
   nextEmote: number;
   waddlePhase?: number;
+  shadow?: Phaser.GameObjects.Ellipse;
 }
 
 export class VillageScene extends Phaser.Scene {
@@ -56,6 +57,7 @@ export class VillageScene extends Phaser.Scene {
   private animals!: Phaser.Physics.Arcade.Group;
   private chest!: Phaser.GameObjects.Image;
   private chestExtra?: Phaser.GameObjects.Image;
+  private playerShadow?: Phaser.GameObjects.Ellipse;
   private doorDebug?: Phaser.GameObjects.Graphics;
   private nightOverlay?: Phaser.GameObjects.RenderTexture;
   private lightStamp?: Phaser.GameObjects.Image;
@@ -143,6 +145,7 @@ export class VillageScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.obstacles);
 
     this.player.play(fromBuilding ? 'idle-up' : 'idle-down');
+    this.playerShadow = this.addShadow(this.player.x, this.player.y + 28, 30, 10, 0.24);
 
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
@@ -234,11 +237,16 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
+  private addShadow(x: number, y: number, w: number, h: number, alpha = 0.22) {
+    return this.add.ellipse(x, y, w, h, 0x0f172a, alpha).setDepth(-6);
+  }
+
   private buildObjects() {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     villageMap.objects.forEach((obj, idx) => {
       if (obj.f === 'tree' || obj.f === 'tree_fruit' || obj.f === 'tree_tall') {
         const treeScale = obj.f === 'tree_tall' ? 1.12 : obj.f === 'tree_fruit' ? 1.04 : 0.96;
+        this.addShadow(obj.x, obj.y - 3, 64 * treeScale, 18 * treeScale, 0.25);
         const tree = this.add
           .image(obj.x, obj.y, 'xmas-tree')
           .setOrigin(0.5, 1)
@@ -259,6 +267,7 @@ export class VillageScene extends Phaser.Scene {
       }
 
       if (obj.f === 'sunflower') {
+        this.addShadow(obj.x, obj.y - 2, 42, 12, 0.22);
         const snowman = this.add
           .image(obj.x, obj.y, 'xmas-snowman')
           .setOrigin(0.5, 1)
@@ -278,15 +287,18 @@ export class VillageScene extends Phaser.Scene {
       }
 
       if (obj.f === 'bush' || obj.f === 'bush_berry') {
+        const s = obj.f === 'bush_berry' ? 1.05 : 0.95;
+        this.addShadow(obj.x, obj.y - 2, 40 * s, 12 * s, 0.22);
         this.add
           .image(obj.x, obj.y, 'xmas-hollybush')
           .setOrigin(0.5, 1)
-          .setScale(obj.f === 'bush_berry' ? 1.05 : 0.95)
+          .setScale(s)
           .setDepth(obj.y);
         return;
       }
 
       if (obj.f === 'chicken_house') {
+        this.addShadow(obj.x, obj.y - 3, 94, 20, 0.25);
         this.add
           .image(obj.x, obj.y, 'xmas-gingerhouse')
           .setOrigin(0.5, 1)
@@ -296,10 +308,12 @@ export class VillageScene extends Phaser.Scene {
       }
 
       if (obj.f === 'stump' || obj.f === 'mush_red' || obj.f === 'mush_red2' || obj.f === 'mush_purple2') {
+        const s = obj.f === 'stump' ? 0.95 : 0.7;
+        this.addShadow(obj.x + 2, obj.y - 2, 22 * s, 8 * s, 0.2);
         this.add
           .image(obj.x, obj.y, 'xmas-candycane')
           .setOrigin(0.5, 1)
-          .setScale(obj.f === 'stump' ? 0.95 : 0.7)
+          .setScale(s)
           .setDepth(obj.y);
         return;
       }
@@ -342,6 +356,7 @@ export class VillageScene extends Phaser.Scene {
 
       if (obj.f === 'milk' || obj.f === 'log') {
         const key = obj.f === 'milk' ? 'xmas-present-green' : 'xmas-present-red';
+        this.addShadow(obj.x, obj.y - 2, 32, 10, 0.22);
         this.add
           .image(obj.x, obj.y, key)
           .setOrigin(0.5, 1)
@@ -378,10 +393,14 @@ export class VillageScene extends Phaser.Scene {
       }
 
       if (obj.f === 'rock_small' || obj.f === 'rock_water' || obj.f === 'rock_water_small') {
+        const s = obj.f.includes('small') ? 0.65 : 0.9;
+        if (!obj.flat) {
+          this.addShadow(obj.x, obj.y - 2, 34 * s, 10 * s, 0.22);
+        }
         this.add
           .image(obj.x, obj.y, 'xmas-rock')
           .setOrigin(0.5, 1)
-          .setScale(obj.f.includes('small') ? 0.65 : 0.9)
+          .setScale(s)
           .setDepth(obj.flat ? -5 : obj.y);
         return;
       }
@@ -399,6 +418,7 @@ export class VillageScene extends Phaser.Scene {
 
   private buildBuildings() {
     for (const b of villageMap.buildings) {
+      this.addShadow(b.doorX, b.doorY - 2, 154, 28, 0.24);
       const sprite = this.add.image(b.doorX, b.doorY, `xmas-building-${b.key}`);
       sprite.setOrigin(0.5, 152 / 170);
       sprite.setDepth(b.doorY);
@@ -463,11 +483,13 @@ export class VillageScene extends Phaser.Scene {
 
   private buildChest() {
     const { x, y } = villageMap.chest;
+    this.addShadow(x, y - 2, 38, 12, 0.24);
     this.chest = this.add
       .image(x, y, 'xmas-present-red')
       .setOrigin(0.5, 1)
       .setScale(1.1)
       .setDepth(y);
+    this.addShadow(x + 26, y + 2, 28, 9, 0.22);
     this.chestExtra = this.add
       .image(x + 26, y + 4, 'xmas-present-green')
       .setOrigin(0.5, 1)
@@ -534,9 +556,11 @@ export class VillageScene extends Phaser.Scene {
         if (kind === 'gingerbread') {
           sprite.setScale(1.0);
           sprite.setBodySize(22, 14).setOffset(6, 28);
+          sprite.shadow = this.addShadow(ax, ay + 20, 24, 8, 0.2);
         } else {
           sprite.setScale(1.0);
           sprite.setBodySize(36, 16).setOffset(13, 38);
+          sprite.shadow = this.addShadow(ax, ay + 25, 38, 11, 0.22);
         }
       }
     };
@@ -738,6 +762,9 @@ export class VillageScene extends Phaser.Scene {
       }
 
       a.setDepth(body.bottom);
+      if (a.shadow) {
+        a.shadow.setPosition(a.x, body.bottom - 2);
+      }
 
       if (
         now > a.nextEmote &&
@@ -868,6 +895,7 @@ export class VillageScene extends Phaser.Scene {
     }
 
     this.player.setDepth(body.bottom);
+    this.playerShadow?.setPosition(this.player.x, body.bottom - 1);
     this.updateChest();
     this.updateGates();
     this.updateDoors(vy < -40 && ay >= ax * 0.5);
@@ -958,6 +986,8 @@ export class VillageScene extends Phaser.Scene {
     // Codered'26 welcome banner at starting spawn crossroads
     const bx = villageMap.spawn.x;
     const by = villageMap.spawn.y - 36;
+    this.addShadow(bx - 71, by - 2, 18, 7, 0.24);
+    this.addShadow(bx + 71, by - 2, 18, 7, 0.24);
     this.add
       .image(bx, by, 'xmas-banner')
       .setOrigin(0.5, 1)
@@ -976,6 +1006,7 @@ export class VillageScene extends Phaser.Scene {
       [744, 768],  // Southern path
     ];
     for (const [lx, ly] of lampSpots) {
+      this.addShadow(lx, ly - 2, 22, 8, 0.22);
       this.add
         .image(lx, ly, 'xmas-lamp')
         .setOrigin(0.5, 1)
