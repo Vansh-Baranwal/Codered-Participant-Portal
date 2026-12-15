@@ -57,6 +57,11 @@ export class VillageScene extends Phaser.Scene {
   private chest!: Phaser.GameObjects.Image;
   private chestExtra?: Phaser.GameObjects.Image;
   private doorDebug?: Phaser.GameObjects.Graphics;
+  private nightOverlay?: Phaser.GameObjects.RenderTexture;
+  private lightStamp?: Phaser.GameObjects.Image;
+  private warmGlows: Phaser.GameObjects.Image[] = [];
+  private lightSources: Array<{ x: number; y: number; scale: number }> = [];
+  private nightAlpha = 0;
 
   constructor(lang: Lang, onPortalEnter: (view: ViewState) => void) {
     super('HubScene');
@@ -148,12 +153,14 @@ export class VillageScene extends Phaser.Scene {
 
     this.spawnAnimals();
     this.buildAmbient();
+    this.buildLighting();
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_W, WORLD_H);
     cam.startFollow(this.player, true, 0.12, 0.12);
     this.applyZoom();
     this.scale.on('resize', this.applyZoom, this);
+    this.scale.on('resize', this.resizeLighting, this);
 
     if (new URLSearchParams(window.location.search).has('debug')) {
       this.setDebug(true);
@@ -863,5 +870,146 @@ export class VillageScene extends Phaser.Scene {
     this.updateChest();
     this.updateGates();
     this.updateDoors(vy < -40 && ay >= ax * 0.5);
+    this.updateLighting();
+  }
+
+  private computeNightAlpha(): number {
+    const params = new URLSearchParams(window.location.search);
+    const timeParam = params.get('time');
+    const hourParam = params.get('hour');
+    let hour: number;
+    if (timeParam === 'night') hour = 22;
+    else if (timeParam === 'day') hour = 12;
+    else if (hourParam !== null && !Number.isNaN(Number(hourParam))) hour = Number(hourParam);
+    else {
+      const now = new Date();
+      hour = now.getHours() + now.getMinutes() / 60;
+    }
+
+    // Daytime (06:00 - 18:00): 0 darkness (exact original daytime look)
+    if (hour >= 6 && hour < 18) return 0;
+    // Dusk (18:00 - 20:00): smooth 0 -> 0.62
+    if (hour >= 18 && hour < 20) return ((hour - 18) / 2) * 0.62;
+    // Dawn (05:00 - 06:00): smooth 0.62 -> 0
+    if (hour >= 5 && hour < 6) return (1 - (hour - 5)) * 0.62;
+    // Night (20:00 - 05:00): full cozy night
+    return 0.62;
+  }
+
+  private buildLighting() {
+    // Generate soft radial light mask & warm amber glow textures once
+    if (!this.textures.exists('light-mask')) {
+      const canvasTex = this.textures.createCanvas('light-mask', 256, 256);
+      if (canvasTex) {
+        const ctx = canvasTex.getContext();
+        const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 128);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.45, 'rgba(255,255,255,0.65)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        canvasTex.refresh();
+      }
+    }
+
+    if (!this.textures.exists('warm-glow')) {
+      const glowTex = this.textures.createCanvas('warm-glow', 256, 256);
+      if (glowTex) {
+        const ctx = glowTex.getContext();
+        const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 128);
+        grad.addColorStop(0, 'rgba(255,210,110,0.55)');
+        grad.addColorStop(0.5, 'rgba(255,175,75,0.2)');
+        grad.addColorStop(1, 'rgba(255,150,50,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        glowTex.refresh();
+      }
+    }
+
+    this.lightSources = [];
+    this.warmGlows = [];
+
+    const addLight = (x: number, y: number, scale: number, withWarmGlow = true) => {
+      this.lightSources.push({ x, y, scale });
+      if (withWarmGlow) {
+        const glow = this.add
+          .image(x, y, 'warm-glow')
+          .setScale(scale * 0.9)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setDepth(97999)
+          .setVisible(false);
+        this.warmGlows.push(glow);
+      }
+    };
+
+    for (const b of villageMap.buildings) {
+      addLight(b.doorX, b.doorY - 26, 1.35, true);
+    }
+
+    const gingerHouse = villageMap.objects.find((o) => o.f === 'chicken_house');
+    if (gingerHouse) {
+      addLight(gingerHouse.x, gingerHouse.y - 36, 0.95, true);
+    }
+
+    addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.75, true);
+    addLight((villageMap.bridge.x0 + villageMap.bridge.x1) / 2, villageMap.bridge.laneTop + 18, 0.85, true);
+
+    this.nightOverlay = this.add
+      .renderTexture(0, 0, this.scale.width, this.scale.height)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(98000);
+
+    this.lightStamp = this.make.image({ key: 'light-mask', add: false }).setOrigin(0.5);
+
+    this.refreshTimeOfDay();
+    this.time.addEvent({
+      delay: 30000,
+      loop: true,
+      callback: () => this.refreshTimeOfDay(),
+    });
+  }
+
+  private refreshTimeOfDay() {
+    this.nightAlpha = this.computeNightAlpha();
+    const isDark = this.nightAlpha > 0.01;
+    this.nightOverlay?.setVisible(isDark);
+    const glowAlpha = Math.min(0.42, (this.nightAlpha / 0.62) * 0.42);
+    for (const g of this.warmGlows) {
+      g.setVisible(isDark).setAlpha(glowAlpha);
+    }
+  }
+
+  private resizeLighting(gameSize: Phaser.Structs.Size) {
+    this.nightOverlay?.resize(gameSize.width, gameSize.height);
+  }
+
+  private updateLighting() {
+    if (!this.nightOverlay || !this.lightStamp || this.nightAlpha <= 0.01) return;
+    const cam = this.cameras.main;
+    const zoom = cam.zoom;
+    const viewX = cam.worldView.x;
+    const viewY = cam.worldView.y;
+
+    this.nightOverlay.clear();
+    this.nightOverlay.fill(0x0a1026, this.nightAlpha);
+
+    // Player personal lantern halo
+    this.lightStamp.setScale(1.15 * zoom);
+    this.nightOverlay.erase(
+      this.lightStamp,
+      (this.player.x - viewX) * zoom,
+      (this.player.y - 14 - viewY) * zoom,
+    );
+
+    // Building, bridge, present & house lights
+    for (const src of this.lightSources) {
+      this.lightStamp.setScale(src.scale * zoom);
+      this.nightOverlay.erase(
+        this.lightStamp,
+        (src.x - viewX) * zoom,
+        (src.y - viewY) * zoom,
+      );
+    }
   }
 }
