@@ -263,7 +263,7 @@ const v = (p: string) => `${p}?v=${ASSET_VER}`;
 
 export const getAssetManifest = (lang: Lang) => ({
   spritesheets: {
-    player: { url: v('/assets/characters/player.png'), frameWidth: 48, frameHeight: 48 },
+    player: { url: v('/assets/characters/player-santa.png'), frameWidth: 64, frameHeight: 64 },
     chicken: {
       url: v('/assets/sprout-lands/Characters/Free Chicken Sprites.png'),
       frameWidth: 16,

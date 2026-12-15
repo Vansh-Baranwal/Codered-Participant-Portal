@@ -55,7 +55,6 @@ export class VillageScene extends Phaser.Scene {
   private animals!: Phaser.Physics.Arcade.Group;
   private chest!: Phaser.GameObjects.Image;
   private chestExtra?: Phaser.GameObjects.Image;
-  private santaHat?: Phaser.GameObjects.Image;
   private doorDebug?: Phaser.GameObjects.Graphics;
 
   constructor(lang: Lang, onPortalEnter: (view: ViewState) => void) {
@@ -105,7 +104,6 @@ export class VillageScene extends Phaser.Scene {
     this.load.svg('xmas-crop', '/assets/christmas/PeppermintCrop.svg', { width: 38, height: 38 });
     this.load.svg('xmas-cookies', '/assets/christmas/CookiePlate.svg', { width: 42, height: 32 });
     this.load.svg('xmas-rock', '/assets/christmas/SnowyRock.svg', { width: 42, height: 32 });
-    this.load.svg('xmas-santahat', '/assets/christmas/SantaHat.svg', { width: 34, height: 28 });
   }
 
   create() {
@@ -129,21 +127,14 @@ export class VillageScene extends Phaser.Scene {
     }
     sessionStorage.removeItem('lastView');
 
-    this.player = this.physics.add.sprite(spawn.x, spawn.y, 'player');
-    this.player.setScale(2.5);
+    this.player = this.physics.add.sprite(spawn.x, spawn.y, 'player', 9);
+    this.player.setScale(1.0);
     this.player.setCollideWorldBounds(true);
-    this.player.setBodySize(12, 8);
-    this.player.setOffset(18, 26);
+    this.player.setBodySize(24, 14);
+    this.player.setOffset(20, 46);
     this.physics.add.collider(this.player, this.obstacles);
 
-    if (fromBuilding) {
-      this.player.play('idle-up');
-    }
-
-    this.santaHat = this.add
-      .image(this.player.x, this.player.y - 22, 'xmas-santahat')
-      .setOrigin(0.5, 0.85)
-      .setDepth(this.player.y + 1);
+    this.player.play(fromBuilding ? 'idle-up' : 'idle-down');
 
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
@@ -665,14 +656,14 @@ export class VillageScene extends Phaser.Scene {
     const frames = (key: string, start: number, end: number) =>
       anims.generateFrameNumbers(key, { start, end });
 
-    anims.create({ key: 'idle-down', frames: frames('player', 0, 1), frameRate: 4, repeat: -1 });
-    anims.create({ key: 'idle-up', frames: frames('player', 4, 5), frameRate: 4, repeat: -1 });
-    anims.create({ key: 'idle-left', frames: frames('player', 8, 9), frameRate: 4, repeat: -1 });
-    anims.create({ key: 'idle-right', frames: frames('player', 12, 13), frameRate: 4, repeat: -1 });
-    anims.create({ key: 'walk-down', frames: frames('player', 2, 3), frameRate: 8, repeat: -1 });
-    anims.create({ key: 'walk-up', frames: frames('player', 6, 7), frameRate: 8, repeat: -1 });
-    anims.create({ key: 'walk-left', frames: frames('player', 10, 11), frameRate: 8, repeat: -1 });
-    anims.create({ key: 'walk-right', frames: frames('player', 14, 15), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'idle-down', frames: [{ key: 'player', frame: 9 }], frameRate: 1, repeat: 0 });
+    anims.create({ key: 'idle-up', frames: [{ key: 'player', frame: 13 }], frameRate: 1, repeat: 0 });
+    anims.create({ key: 'idle-left', frames: [{ key: 'player', frame: 1 }], frameRate: 1, repeat: 0 });
+    anims.create({ key: 'idle-right', frames: [{ key: 'player', frame: 4 }], frameRate: 1, repeat: 0 });
+    anims.create({ key: 'walk-down', frames: frames('player', 8, 11), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-up', frames: frames('player', 12, 15), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-left', frames: frames('player', 0, 3), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-right', frames: frames('player', 4, 7), frameRate: 8, repeat: -1 });
     anims.create({ key: 'chicken-idle', frames: frames('chicken', 0, 1), frameRate: 3, repeat: -1 });
     anims.create({ key: 'chicken-walk', frames: frames('chicken', 4, 7), frameRate: 8, repeat: -1 });
     anims.create({ key: 'cow-idle', frames: frames('cow', 0, 2), frameRate: 2, repeat: -1 });
@@ -802,7 +793,7 @@ export class VillageScene extends Phaser.Scene {
         sessionStorage.setItem('lastView', d.target);
         this.player.setVelocity(0, 0);
         this.tweens.add({
-          targets: this.santaHat ? [this.player, this.santaHat] : this.player,
+          targets: this.player,
           alpha: 0,
           y: '-=16',
           duration: 380,
@@ -863,11 +854,6 @@ export class VillageScene extends Phaser.Scene {
     }
 
     this.player.setDepth(body.bottom);
-    if (this.santaHat) {
-      const hatBob = ax > 10 || ay > 10 ? Math.abs(Math.sin(now * 0.014)) * 2.5 : 0;
-      this.santaHat.setPosition(this.player.x, this.player.y - 22 - hatBob);
-      this.santaHat.setDepth(body.bottom + 1);
-    }
     this.updateChest();
     this.updateGates();
     this.updateDoors(vy < -40 && ay >= ax * 0.5);
