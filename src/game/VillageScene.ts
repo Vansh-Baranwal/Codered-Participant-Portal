@@ -362,6 +362,7 @@ export class VillageScene extends Phaser.Scene {
           .setOrigin(0.5, 1)
           .setScale(0.9)
           .setDepth(obj.y);
+        this.addBlock(obj.x - 14, obj.y - 16, 28, 16);
         return;
       }
 
@@ -432,11 +433,13 @@ export class VillageScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setScale(0.75)
         .setDepth(b.doorY + 6);
+      this.addBlock(b.doorX - 42 - 12, b.doorY + 6 - 14, 24, 14);
       this.add
         .image(b.doorX + 42, b.doorY + 6, 'xmas-present-green')
         .setOrigin(0.5, 1)
         .setScale(0.75)
         .setDepth(b.doorY + 6);
+      this.addBlock(b.doorX + 42 - 12, b.doorY + 6 - 14, 24, 14);
 
       const blockW = sprite.displayWidth * 0.86;
       const blockH = sprite.displayHeight * 0.36;
@@ -489,12 +492,14 @@ export class VillageScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setScale(1.1)
       .setDepth(y);
+    this.addBlock(x - 18, y - 18, 36, 18);
     this.addShadow(x + 26, y + 2, 28, 9, 0.22);
     this.chestExtra = this.add
       .image(x + 26, y + 4, 'xmas-present-green')
       .setOrigin(0.5, 1)
       .setScale(0.8)
       .setDepth(y + 4);
+    this.addBlock(x + 26 - 13, y + 4 - 14, 26, 14);
   }
 
   private buildGates() {
