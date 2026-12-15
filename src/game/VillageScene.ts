@@ -127,7 +127,7 @@ export class VillageScene extends Phaser.Scene {
     }
     sessionStorage.removeItem('lastView');
 
-    this.player = this.physics.add.sprite(spawn.x, spawn.y, 'player', 9);
+    this.player = this.physics.add.sprite(spawn.x, spawn.y, 'player', 16);
     this.player.setScale(1.0);
     this.player.setCollideWorldBounds(true);
     this.player.setBodySize(24, 14);
@@ -656,14 +656,14 @@ export class VillageScene extends Phaser.Scene {
     const frames = (key: string, start: number, end: number) =>
       anims.generateFrameNumbers(key, { start, end });
 
-    anims.create({ key: 'idle-down', frames: [{ key: 'player', frame: 9 }], frameRate: 1, repeat: 0 });
-    anims.create({ key: 'idle-up', frames: [{ key: 'player', frame: 13 }], frameRate: 1, repeat: 0 });
-    anims.create({ key: 'idle-left', frames: [{ key: 'player', frame: 1 }], frameRate: 1, repeat: 0 });
-    anims.create({ key: 'idle-right', frames: [{ key: 'player', frame: 4 }], frameRate: 1, repeat: 0 });
-    anims.create({ key: 'walk-down', frames: frames('player', 8, 11), frameRate: 8, repeat: -1 });
-    anims.create({ key: 'walk-up', frames: frames('player', 12, 15), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'idle-down', frames: frames('player', 16, 17), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-up', frames: frames('player', 22, 23), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-left', frames: frames('player', 4, 5), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'idle-right', frames: frames('player', 10, 11), frameRate: 4, repeat: -1 });
+    anims.create({ key: 'walk-down', frames: frames('player', 12, 15), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-up', frames: frames('player', 18, 21), frameRate: 8, repeat: -1 });
     anims.create({ key: 'walk-left', frames: frames('player', 0, 3), frameRate: 8, repeat: -1 });
-    anims.create({ key: 'walk-right', frames: frames('player', 4, 7), frameRate: 8, repeat: -1 });
+    anims.create({ key: 'walk-right', frames: frames('player', 6, 9), frameRate: 8, repeat: -1 });
     anims.create({ key: 'chicken-idle', frames: frames('chicken', 0, 1), frameRate: 3, repeat: -1 });
     anims.create({ key: 'chicken-walk', frames: frames('chicken', 4, 7), frameRate: 8, repeat: -1 });
     anims.create({ key: 'cow-idle', frames: frames('cow', 0, 2), frameRate: 2, repeat: -1 });
