@@ -571,11 +571,11 @@ export class VillageScene extends Phaser.Scene {
 
     // Static decorative Gingerbread Men placed at festive spots across the village
     const staticGingerbreadSpots: Array<[number, number]> = [
-      [700, 504],   // Near Codered'26 banner
-      [856, 344],   // Outside CHALLENGE 3
-      [1224, 344],  // Outside CHALLENGE 1
-      [354, 1086],  // Outside CHALLENGE 2
-      [744, 832],   // Inside Gingerbread House yard
+      [672, 504],   // Near Codered'26 banner
+      [832, 320],   // Outside CHALLENGE 3
+      [1248, 344],  // Outside CHALLENGE 1
+      [282, 1086],  // Outside CHALLENGE 2
+      [756, 832],   // Inside Gingerbread House yard
     ];
     for (const [gx, gy] of staticGingerbreadSpots) {
       this.addShadow(gx, gy - 2, 24, 8, 0.22);
@@ -1010,13 +1010,13 @@ export class VillageScene extends Phaser.Scene {
 
     // Decorative festive lamp posts throughout the map
     const lampSpots: Array<[number, number]> = [
-      [732, 396],  // CHALLENGE 3 path (Center Island)
-      [960, 444],  // Bridge 1 West approach
-      [1152, 444], // Bridge 1 East approach (Top-Right Island)
-      [624, 828],  // Bridge 2 East approach (Center Island)
-      [420, 828],  // Bridge 2 West approach (Bottom-Left Island)
-      [396, 720],  // Outside Reindeer pen gate (Bottom-Left Island)
-      [216, 1056], // Outside CHALLENGE 2 (Bottom-Left Island)
+      [708, 384],  // CHALLENGE 3 path (Center Island)
+      [1008, 444], // Bridge 1 West approach
+      [1200, 444], // Bridge 1 East approach (Top-Right Island)
+      [528, 828],  // Bridge 2 East approach (Center Island)
+      [336, 828],  // Bridge 2 West approach (Bottom-Left Island)
+      [360, 720],  // Outside Reindeer pen gate (Bottom-Left Island)
+      [144, 1056], // Outside CHALLENGE 2 (Bottom-Left Island)
       [744, 720],  // Outside Gingerbread pen gate (Center Island)
     ];
     for (const [lx, ly] of lampSpots) {
