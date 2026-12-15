@@ -954,10 +954,10 @@ export class VillageScene extends Phaser.Scene {
     addLight(villageMap.chest.x, villageMap.chest.y - 16, 0.75, true);
     addLight((villageMap.bridge.x0 + villageMap.bridge.x1) / 2, villageMap.bridge.laneTop + 18, 0.85, true);
 
+    const cam = this.cameras.main;
     this.nightOverlay = this.add
-      .renderTexture(0, 0, this.scale.width, this.scale.height)
+      .renderTexture(0, 0, Math.ceil(cam.worldView.width) + 8, Math.ceil(cam.worldView.height) + 8)
       .setOrigin(0)
-      .setScrollFactor(0)
       .setDepth(98000);
 
     this.lightStamp = this.make.image({ key: 'light-mask', add: false }).setOrigin(0.5);
@@ -980,35 +980,45 @@ export class VillageScene extends Phaser.Scene {
     }
   }
 
-  private resizeLighting(gameSize: Phaser.Structs.Size) {
-    this.nightOverlay?.resize(gameSize.width, gameSize.height);
+  private resizeLighting(_gameSize: Phaser.Structs.Size) {
+    const cam = this.cameras.main;
+    const w = Math.ceil(cam.worldView.width) + 8;
+    const h = Math.ceil(cam.worldView.height) + 8;
+    if (w > 0 && h > 0) {
+      this.nightOverlay?.resize(w, h);
+    }
   }
 
   private updateLighting() {
     if (!this.nightOverlay || !this.lightStamp || this.nightAlpha <= 0.01) return;
     const cam = this.cameras.main;
-    const zoom = cam.zoom;
-    const viewX = cam.worldView.x;
-    const viewY = cam.worldView.y;
+    const ox = cam.worldView.x - 4;
+    const oy = cam.worldView.y - 4;
+    const needW = Math.ceil(cam.worldView.width) + 8;
+    const needH = Math.ceil(cam.worldView.height) + 8;
+    if (Math.abs(this.nightOverlay.width - needW) > 2 || Math.abs(this.nightOverlay.height - needH) > 2) {
+      this.nightOverlay.resize(needW, needH);
+    }
 
+    this.nightOverlay.setPosition(ox, oy);
     this.nightOverlay.clear();
     this.nightOverlay.fill(0x0a1026, this.nightAlpha);
 
     // Player personal lantern halo
-    this.lightStamp.setScale(1.15 * zoom);
+    this.lightStamp.setScale(1.05);
     this.nightOverlay.erase(
       this.lightStamp,
-      (this.player.x - viewX) * zoom,
-      (this.player.y - 14 - viewY) * zoom,
+      this.player.x - ox,
+      this.player.y - 16 - oy,
     );
 
     // Building, bridge, present & house lights
     for (const src of this.lightSources) {
-      this.lightStamp.setScale(src.scale * zoom);
+      this.lightStamp.setScale(src.scale);
       this.nightOverlay.erase(
         this.lightStamp,
-        (src.x - viewX) * zoom,
-        (src.y - viewY) * zoom,
+        src.x - ox,
+        src.y - oy,
       );
     }
   }
