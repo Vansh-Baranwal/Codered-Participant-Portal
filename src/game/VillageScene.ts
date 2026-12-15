@@ -1007,14 +1007,14 @@ export class VillageScene extends Phaser.Scene {
 
     // Decorative festive lamp posts throughout the map
     const lampSpots: Array<[number, number]> = [
-      [330, 432],  // CHALLENGE 3 path
-      [792, 444],  // Bridge 1 West approach
-      [1020, 444], // Bridge 1 East approach
-      [1020, 876], // Bridge 2 East approach
-      [1044, 756], // Outside Reindeer pen gate
-      [1068, 1044], // Outside CHALLENGE 2
-      [432, 748],  // Outside Gingerbread pen gate
-      [744, 768],  // Southern path
+      [732, 396],  // CHALLENGE 3 path (Center Island)
+      [960, 444],  // Bridge 1 West approach
+      [1152, 444], // Bridge 1 East approach (Top-Right Island)
+      [624, 828],  // Bridge 2 East approach (Center Island)
+      [420, 828],  // Bridge 2 West approach (Bottom-Left Island)
+      [396, 720],  // Outside Reindeer pen gate (Bottom-Left Island)
+      [216, 1056], // Outside CHALLENGE 2 (Bottom-Left Island)
+      [744, 720],  // Outside Gingerbread pen gate (Center Island)
     ];
     for (const [lx, ly] of lampSpots) {
       this.addShadow(lx, ly - 2, 22, 8, 0.22);
