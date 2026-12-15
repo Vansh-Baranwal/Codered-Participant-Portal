@@ -19,6 +19,7 @@ interface GateEntry {
   cx: number;
   cy: number;
   open: boolean;
+  vertical: boolean;
 }
 
 interface DoorEntry {
@@ -467,18 +468,23 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private buildGates() {
-    for (const g of villageMap.gates) {
+    for (const g of villageMap.gates as Array<{ x: number; y: number; vertical?: boolean }>) {
+      const vertical = Boolean(g.vertical);
       const sprite = this.add
         .image(g.x, g.y, 'village', 'gate')
-        .setOrigin(0, 1)
+        .setOrigin(vertical ? 0 : 0, vertical ? 0.5 : 1)
         .setScale(MAP_SCALE)
         .setTint(0xe2e8f0)
-        .setDepth(g.y);
+        .setDepth(vertical ? g.y + 48 : g.y);
+      if (vertical) {
+        sprite.setAngle(90);
+      }
       this.gates.push({
         sprite,
-        cx: g.x + sprite.displayWidth / 2,
-        cy: g.y - villageMap.tile * 0.4,
+        cx: vertical ? g.x : g.x + sprite.displayWidth / 2,
+        cy: vertical ? g.y + 24 : g.y - villageMap.tile * 0.4,
         open: false,
+        vertical,
       });
     }
   }
@@ -490,12 +496,21 @@ export class VillageScene extends Phaser.Scene {
       if (near !== g.open) {
         g.open = near;
         this.tweens.killTweensOf(g.sprite);
-        this.tweens.add({
-          targets: g.sprite,
-          scaleX: near ? MAP_SCALE * 0.2 : MAP_SCALE,
-          duration: near ? 220 : 320,
-          ease: near ? 'Sine.out' : 'Back.out',
-        });
+        if (g.vertical) {
+          this.tweens.add({
+            targets: g.sprite,
+            angle: near ? 15 : 90,
+            duration: near ? 220 : 320,
+            ease: near ? 'Sine.out' : 'Back.out',
+          });
+        } else {
+          this.tweens.add({
+            targets: g.sprite,
+            scaleX: near ? MAP_SCALE * 0.2 : MAP_SCALE,
+            duration: near ? 220 : 320,
+            ease: near ? 'Sine.out' : 'Back.out',
+          });
+        }
       }
     }
   }

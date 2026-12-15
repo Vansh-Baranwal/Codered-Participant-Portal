@@ -5179,8 +5179,9 @@ export const villageMap = {
       "y": 768
     },
     {
-      "x": 1086,
-      "y": 672
+      "x": 1104,
+      "y": 624,
+      "vertical": true
     }
   ],
   "chest": {
